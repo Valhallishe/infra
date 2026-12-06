@@ -21,6 +21,21 @@ from django.core.validators import validate_email
 from authentik.core.models import User
 
 username = request.context["prompt_data"].get("username", "")
+# Exact, case-insensitive matches reserve operational and role mailboxes.
+reserved_names = {
+    "abuse", "account", "accounts", "admin", "administrator", "administrators",
+    "admins", "auth", "authentication", "authentik", "billing", "contact",
+    "daemon", "dns", "ftp", "help", "helpdesk", "hostmaster", "info", "inbuxa",
+    "it", "legal", "mailer-daemon", "mail", "mailbox", "mailman", "marketing",
+    "master", "moderator", "moderators", "news", "noc", "no-reply", "noreply",
+    "notification", "notifications", "operator", "postmaster", "privacy", "root",
+    "sales", "security", "service", "staff", "sso", "support", "sysadmin",
+    "system", "team", "tech", "trouble", "usenet", "uucp", "valhallishe",
+    "webmaster", "www",
+}
+if username.strip().casefold() in reserved_names:
+    ak_message("Это имя зарезервировано. Выберите другое имя пользователя.")
+    return False
 email = f"{username}@__MAIL_DOMAIN__"
 try:
     validate_email(email)
