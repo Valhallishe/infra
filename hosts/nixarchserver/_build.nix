@@ -33,15 +33,26 @@ let
       httpsEgress = true;
     };
   };
+  authentikSmtp = if host.services.authentik == null || host.services.inbuxa == null then null else {
+    from = { name = "auth"; address = host.services.authentik.overlayAddress; };
+    to = { name = "inbuxa"; address = host.services.inbuxa.overlayAddress; };
+    inherit (host.services.inbuxa.flows.submission) port;
+    domain = topology.domain;
+    accountDomain = "admin.mail.${topology.domain}";
+    passwordFile = "/var/lib/infra-authentik-smtp/password";
+  };
+  authentikSmtpRoutes = lib.optional (authentikSmtp != null) authentikSmtp;
   authentik = import ../../modules/services/authentik/_arch.nix {
     inherit pkgs decrypt;
     instance = host.services.authentik;
     mailDomain = topology.domain;
+    smtp = authentikSmtp;
     home = "${topology.systemStorage}/authentik";
     scimUrl = (endpoints.public host.publicGateway { host = "nixarchserver"; service = "inbuxa"; flow = "webmail"; }).url + "/scim/v2";
     network = import ../../lib/routed-container-network.nix {
       inherit pkgs;
       name = "auth";
+      localTcpRoutes = authentikSmtpRoutes;
       serviceAddress = host.services.authentik.overlayAddress;
       gatewaySources = with topology.nodes.halo; [ ip serviceHostIp ];
       awgInterface = topology.network.interface;
@@ -135,6 +146,7 @@ let
   inbuxa = import ../../modules/services/inbuxa/_arch.nix {
     inherit pkgs decrypt;
     instance = host.services.inbuxa;
+    smtp = authentikSmtp;
     configPackage = inbuxaConfig;
     home = "${topology.systemStorage}/inbuxa";
     public = {
@@ -146,6 +158,7 @@ let
     network = import ../../lib/routed-container-network.nix {
       inherit pkgs;
       name = "inbuxa";
+      localTcpRoutes = authentikSmtpRoutes;
       serviceAddress = host.services.inbuxa.overlayAddress;
       gatewaySources = with topology.nodes.halo; [ ip serviceHostIp ];
       awgInterface = topology.network.interface;
@@ -261,6 +274,12 @@ let
     {
       name = "infra-inbuxa.service";
       source = inbuxa.unit;
+    }
+  ]
+  ++ lib.optionals (authentikSmtp != null) [
+    {
+      name = "infra-authentik-smtp.service";
+      source = inbuxa.smtpUnit;
     }
   ]
   ++ lib.optionals (host.services.comin != null) [

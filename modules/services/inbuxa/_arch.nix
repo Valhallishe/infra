@@ -1,4 +1,4 @@
-{ pkgs, decrypt, instance, public, ssoUrl, network, configPackage, home }:
+{ pkgs, decrypt, instance, public, ssoUrl, network, configPackage, home, smtp }:
 let
   inherit (pkgs) lib;
   inherit (instance) storage;
@@ -94,7 +94,8 @@ let
 
     "$0" stop
     podman pod create --name inbuxa --share net --network none \
-      --userns keep-id:uid=2000,gid=2000 --sysctl net.ipv4.ip_unprivileged_port_start=0
+      --userns keep-id:uid=2000,gid=2000 --sysctl net.ipv4.ip_unprivileged_port_start=0 \
+      ${lib.optionalString (smtp != null) "--sysctl net.ipv4.ip_nonlocal_bind=1"}
     common=(--detach --pod inbuxa --pull=missing --restart=on-failure \
       --security-opt no-new-privileges --cap-drop ALL --pids-limit 512 \
       --volume ${resolver}:/etc/resolv.conf:ro)
@@ -144,9 +145,50 @@ let
     done
     exit 1
   '';
+  provisionSmtp = pkgs.writeShellScript "inbuxa-provision-authentik-smtp" ''
+    set -euo pipefail
+    export PATH=/usr/bin
+    cd /
+    podman() { runuser -u ${oci.account} -- ${oci.podman} "$@"; }
+    pid=$(podman inspect -f '{{.State.Pid}}' inbuxa-server)
+    ${decrypt ../../../secrets/nixarchserver-inbuxa-smtp.age} |
+      nsenter -t "$pid" -n ${pkgs.python3}/bin/python ${./provision-authentik-smtp.py} \
+        ${lib.escapeShellArgs [ smtp.domain smtp.accountDomain smtp.from.address smtp.to.address (toString smtp.port) smtp.passwordFile ]}
+    listening() {
+      nsenter -t "$1" -n ss -H -lnt 'sport = :${toString smtp.port}' | \
+        grep -Fq ' ${smtp.to.address}:${toString smtp.port} '
+    }
+    if ! listening "$pid"; then
+      podman restart inbuxa-server >/dev/null
+      for attempt in {1..30}; do
+        pid=$(podman inspect -f '{{.State.Pid}}' inbuxa-server)
+        if listening "$pid"; then
+          exit 0
+        fi
+        sleep 1
+      done
+      echo "Inbuxa SMTP submission socket did not start" >&2
+      exit 1
+    fi
+  '';
+
 in
 {
   inherit prepare;
+  smtpUnit = pkgs.writeTextDir "infra-authentik-smtp.service" ''
+    [Unit]
+    Description=Provision Inbuxa submission for Authentik
+    Requires=infra-inbuxa.service
+    After=infra-inbuxa.service
+    PartOf=infra-inbuxa.service
+
+    [Service]
+    Type=oneshot
+    RemainAfterExit=yes
+    StateDirectory=infra-authentik-smtp
+    StateDirectoryMode=0700
+    ExecStart=${provisionSmtp}
+  '';
   unit = pkgs.writeTextDir "infra-inbuxa.service" ''
     [Unit]
     Description=Inbuxa in rootless Podman

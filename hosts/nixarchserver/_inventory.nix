@@ -80,6 +80,7 @@ in
           webmail = { port = 80; overlay = true; };
           admin = { port = 8081; overlay = true; };
           scim = { port = 80; overlay = true; };
+          submission = { port = 2587; protocol = "tcp"; overlay = true; };
         };
       };
 

@@ -1,4 +1,4 @@
-{ pkgs, decrypt, instance, branding, network, home, scimUrl, mailDomain }:
+{ pkgs, decrypt, instance, branding, network, home, scimUrl, mailDomain, smtp }:
 let
   inherit (pkgs) lib;
   inherit (instance) storage secretFile;
@@ -39,9 +39,26 @@ let
     secrets = dict(line.split("=", 1) for line in source.read_text().splitlines() if "=" in line)
     password = secrets["PG_PASS"]
     (runtime / "database.env").write_text(f"POSTGRES_PASSWORD={password}\n")
+    smtp = ""
+    smtp_host = ${builtins.toJSON (if smtp == null then "" else smtp.to.address)}
+    smtp_username = ${builtins.toJSON (if smtp == null then "" else "no-reply@${smtp.accountDomain}")}
+    smtp_password_file = ${builtins.toJSON (if smtp == null then "" else smtp.passwordFile)}
+    smtp_port = ${toString (if smtp == null then 0 else smtp.port)}
+    if smtp_host and Path(smtp_password_file).is_file():
+        smtp_password = Path(smtp_password_file).read_text().strip()
+        sender = ${builtins.toJSON "no-reply@${mailDomain}"}
+        smtp = (
+            f"AUTHENTIK_EMAIL__HOST={smtp_host}\n"
+            f"AUTHENTIK_EMAIL__PORT={smtp_port}\n"
+            "AUTHENTIK_EMAIL__USE_SSL=false\n"
+            "AUTHENTIK_EMAIL__USE_TLS=false\n"
+            f"AUTHENTIK_EMAIL__USERNAME={smtp_username}\n"
+            f"AUTHENTIK_EMAIL__FROM={sender}\n"
+            f"AUTHENTIK_EMAIL__PASSWORD={smtp_password}\n"
+        )
     (runtime / "app.env").write_text(
         f"AUTHENTIK_POSTGRESQL__PASSWORD={password}\n"
-        f'AUTHENTIK_SECRET_KEY={secrets["AUTHENTIK_SECRET_KEY"]}\n'
+        f'AUTHENTIK_SECRET_KEY={secrets["AUTHENTIK_SECRET_KEY"]}\n' + smtp
     )
     PYTHON
     /usr/bin/chown ${oci.account}:${oci.account} ${runtime}/{database,app}.env
@@ -96,6 +113,10 @@ let
     MAIL_DOMAIN = ${builtins.toJSON mailDomain}
     ${builtins.readFile ./enrollment.py}
   '';
+  recovery = pkgs.writeText "authentik-recovery.py" ''
+    MAIL_DOMAIN = ${builtins.toJSON mailDomain}
+    ${builtins.readFile ./recovery.py}
+  '';
   connect = pkgs.writeShellScript "authentik-connect" ''
     set -euo pipefail
     export PATH=/usr/bin
@@ -110,6 +131,11 @@ let
         ${execWorker} < ${scim}
         ${execWorker} < ${enrollment}
         ${execWorker} < ${./devops-access.py}
+        ${lib.optionalString (smtp != null) ''
+        if [[ -s ${lib.escapeShellArg smtp.passwordFile} ]]; then
+          ${execWorker} < ${recovery}
+        fi
+        ''}
         exit 0
       fi
       sleep 1
@@ -129,6 +155,10 @@ in
     Requires=nixarchserver-awg-service-addresses.service
     After=nixarchserver-awg-service-addresses.service
     RequiresMountsFor=${home}
+    ${lib.optionalString (smtp != null) ''
+    Wants=infra-authentik-smtp.service
+    After=infra-authentik-smtp.service
+    ''}
 
     [Service]
     Type=oneshot

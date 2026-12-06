@@ -21,6 +21,17 @@ with transaction.atomic():
         },
     )
     provider.property_mappings.set(ScopeMapping.objects.filter(scope_name__in=['openid', 'email', 'profile'], managed__startswith='goauthentik.io/'))
+    account_settings, _ = ScopeMapping.objects.update_or_create(
+        name="Valhallishe Account settings",
+        defaults={
+            "scope_name": "profile",
+            "expression": """
+address = request.user.attributes.get("valhallishe_verified_recovery_email") or {}
+return {"valhallishe_recovery_email": address.get("address", "")}
+""",
+        },
+    )
+    provider.property_mappings.add(account_settings)
     app, _ = Application.objects.update_or_create(slug='vpn-portal', defaults={
         'name': 'Valhallishe Account', 'provider': provider, 'policy_engine_mode': 'any',
         'meta_launch_url': 'https://account.valhallishe.net/',

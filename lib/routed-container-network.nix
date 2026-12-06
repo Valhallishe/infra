@@ -1,4 +1,4 @@
-{ pkgs, name, serviceAddress, gatewaySources, awgInterface, uplinkInterface, linkSubnet, ports, httpsEgress ? false, tcpToAwgPeers ? [ ], hostTcpPorts ? [ ] }:
+{ pkgs, name, serviceAddress, gatewaySources, awgInterface, uplinkInterface, linkSubnet, ports, httpsEgress ? false, tcpToAwgPeers ? [ ], hostTcpPorts ? [ ], localTcpRoutes ? [ ] }:
 let
   inherit (pkgs) lib;
   hostIf = "svc-${name}";
@@ -29,6 +29,10 @@ let
           "\n        iifname \"${hostIf}\" oifname \"${awgInterface}\" ip daddr ${peer.address} tcp dport ${toString peer.port} accept"
           + "\n        iifname \"${awgInterface}\" oifname \"${hostIf}\" ip saddr ${peer.address} ip daddr ${serviceAddress} ct state established,related accept"
         ) tcpToAwgPeers}
+        ${lib.concatMapStringsSep "\n" (route: ''
+          iifname "svc-${route.from.name}" oifname "svc-${route.to.name}" ip saddr ${route.from.address} ip daddr ${route.to.address} tcp dport ${toString route.port} ct state new,established accept
+          iifname "svc-${route.to.name}" oifname "svc-${route.from.name}" ip saddr ${route.to.address} ip daddr ${route.from.address} tcp sport ${toString route.port} ct state established accept
+        '') localTcpRoutes}
         ${lib.optionalString httpsEgress ''
         iifname "${hostIf}" ip daddr { 10.0.0.0/8, 127.0.0.0/8, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16 } drop
         iifname "${hostIf}" oifname "${uplinkInterface}" tcp dport 443 accept
