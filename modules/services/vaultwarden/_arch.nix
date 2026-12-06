@@ -15,7 +15,7 @@ let
         DOMAIN = public.url;
         SIGNUPS_ALLOWED = "false";
         SSO_ENABLED = "true";
-        SSO_ONLY = "true";
+        SSO_ONLY = "false";
         SSO_AUTHORITY = "${ssoUrl}/application/o/vaultwarden/";
         SSO_SCOPES = "email profile offline_access";
         SSO_SIGNUPS_MATCH_EMAIL = "true";

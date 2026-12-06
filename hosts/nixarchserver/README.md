@@ -97,6 +97,8 @@ Vaultwarden на `https://pass.valhallishe.net` работает в rootless Pod
 `/srv/docker/vaultwarden/vw-data` сохранён в состоянии на момент переключения.
 Перед возвратом к Docker нужно остановить запись и перенести актуальные данные.
 
+Vaultwarden поддерживает вход через Authentik и по адресу электронной почты
+с мастер-паролем. Самостоятельная регистрация отключена.
 URL Vaultwarden и Authentik берутся из маршрутов Halo. Секрет клиента SSO,
 токен администратора и ключи push хранятся в
 `secrets/nixarchserver-vaultwarden.age`. Юнит расшифровывает их в
