@@ -15,6 +15,8 @@ in
     stylix = {
       enable = true;
       autoEnable = false;
+      targets.font-packages.enable = true;
+      targets.fontconfig.enable = true;
       polarity = "dark";
       base16Scheme = brand.dark;
       fonts = {
