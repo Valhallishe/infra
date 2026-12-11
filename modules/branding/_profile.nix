@@ -2,6 +2,57 @@
 let
   inherit (lib) mkOption types;
   palette = types.attrsOf (types.strMatching "[0-9a-fA-F]{6}");
+  hsluv = import ../../lib/hsluv.nix { inherit lib; };
+  lightness = {
+    canvas = 8;
+    surface = 14;
+    divider = 22;
+    outline = 48;
+    mid = 68;
+    accentHover = 78;
+    text = 88;
+    strong = 98;
+  };
+  saturation = {
+    neutral = 8;
+    accent = 82;
+  };
+  neutralHue = 45;
+  makePalette =
+    isDark:
+    let
+      color =
+        hue: saturation: stop:
+        hsluv {
+          inherit hue saturation;
+          lightness = if isDark then lightness.${stop} else 100 - lightness.${stop};
+        };
+      neutral = color neutralHue saturation.neutral;
+      accent = hue: color hue saturation.accent "mid";
+    in
+    {
+      base00 = neutral "canvas";
+      base01 = neutral "surface";
+      base02 = neutral "divider";
+      base03 = neutral "outline";
+      base04 = neutral "mid";
+      base05 = neutral "text";
+      base06 = neutral "strong";
+      # The light theme also uses base07 for raised surfaces.
+      base07 = hsluv {
+        hue = neutralHue;
+        saturation = saturation.neutral;
+        lightness = lightness.strong;
+      };
+      base08 = accent 12;
+      base09 = color 42 saturation.accent "accentHover";
+      base0A = accent 58;
+      base0B = accent 115;
+      base0C = accent 175;
+      base0D = accent 34;
+      base0E = accent 305;
+      base0F = accent 26;
+    };
 in
 {
   options.infra.branding = mkOption {
@@ -10,10 +61,33 @@ in
         options = {
           name = mkOption { type = types.str; };
           wordmark = mkOption { type = types.path; };
+          authentikWordmark = mkOption {
+            type = types.nullOr types.path;
+            default = null;
+          };
           symbol = mkOption { type = types.path; };
           background = mkOption { type = types.path; };
           dark = mkOption { type = palette; };
           light = mkOption { type = palette; };
+          typography = mkOption {
+            type = types.submodule {
+              options = {
+                family = mkOption { type = types.str; };
+                package = mkOption { type = types.str; };
+                webFont = mkOption {
+                  type = types.submodule {
+                    options = {
+                      url = mkOption { type = types.str; };
+                      hash = mkOption { type = types.str; };
+                    };
+                  };
+                };
+                sizes = mkOption { type = types.attrsOf types.ints.positive; };
+                weights = mkOption { type = types.attrsOf types.ints.positive; };
+                lineHeights = mkOption { type = types.attrsOf types.float; };
+              };
+            };
+          };
         };
       }
     );
@@ -21,39 +95,34 @@ in
   config.infra.branding.valhallishe = {
     name = "Valhallishe";
     wordmark = ./assets/valhallishe-logo.svg;
+    authentikWordmark = ./assets/valhallishe-authentik-logo.svg;
     symbol = ./assets/valhallishe-symbol.svg;
     background = ./assets/background.svg;
-    dark = {
-      base00 = "141414";
-      base01 = "202020";
-      base02 = "303030";
-      base03 = "808080";
-      base04 = "cccccc";
-      base05 = "f5f5f5";
-      base06 = "ffffff";
-      base07 = "ffffff";
-      base08 = "ff9999";
-      base09 = "ffd09a";
-      base0A = "f0d080";
-      base0B = "a8db9a";
-      base0C = "9adbd4";
-      base0D = "ffab65";
-      base0E = "dfb8eb";
-      base0F = "dca88a";
-    };
-    light = {
-      base00 = "faf7f3";
-      base01 = "f0eae3";
-      base02 = "e4dbd0";
-      base03 = "9b8e81";
-      base04 = "645951";
-      base05 = "292420";
-      base07 = "ffffff";
-      base08 = "a32e35";
-      base0A = "845b16";
-      base0B = "335e30";
-      base0D = "9a450b";
-      base0E = "744881";
+    dark = makePalette true;
+    light = makePalette false;
+    typography = {
+      family = "Inter";
+      package = "inter";
+      webFont = {
+        url = "https://raw.githubusercontent.com/rsms/inter/v4.1/docs/font-files/InterVariable.woff2";
+        hash = "sha256-aTt31PMu6bi/yZVYm1+tXpmt8oMnOGYfVAL5l4QpqOM=";
+      };
+      sizes = {
+        caption = 13;
+        small = 14;
+        body = 16;
+        heading = 24;
+      };
+      weights = {
+        regular = 400;
+        medium = 500;
+        semibold = 600;
+        bold = 700;
+      };
+      lineHeights = {
+        body = 1.5;
+        heading = 1.25;
+      };
     };
   };
 }

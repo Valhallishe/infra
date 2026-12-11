@@ -1,4 +1,4 @@
-{ pkgs, decrypt, instance, public, ssoUrl, network }:
+{ pkgs, decrypt, instance, public, ssoUrl, network, brand }:
 let
   inherit (pkgs) lib;
   dataDir = instance.storage.data.location;
@@ -29,6 +29,18 @@ let
     "--env " + lib.escapeShellArg "${key}=${value}"
   ) (environment // { ROCKET_PORT = "80"; }));
   image = lib.escapeShellArg instance.image;
+  typography = import ../../branding/_typography.nix { inherit pkgs brand; };
+  stylesheet = pkgs.writeText "vaultwarden-typography.scss.hbs" ''
+    ${typography.face "/inter-valhallishe.woff2"}
+    :root {
+      ${typography.variables}
+      --font-family-sans: var(--brand-font-family);
+    }
+    :root body,
+    :root .tw-font-sans {
+      ${typography.body}
+    }
+  '';
   resolver = pkgs.writeText "vaultwarden-resolv.conf" "nameserver 1.1.1.1\n";
   prepare = pkgs.writeShellScript "vaultwarden-prepare" ''
     set -euo pipefail
@@ -49,7 +61,9 @@ let
       --security-opt no-new-privileges --pids-limit 256 \
       --env-file ${runtime}/vaultwarden.env ${envArgs} \
       --volume ${resolver}:/etc/resolv.conf:ro \
-      --volume ${lib.escapeShellArg dataDir}:/data ${image}
+      --volume ${lib.escapeShellArg dataDir}:/data \
+      --volume ${stylesheet}:/data/templates/scss/user.vaultwarden.scss.hbs:ro \
+      --volume ${typography.font}:/web-vault/inter-valhallishe.woff2:ro ${image}
   '';
   connect = pkgs.writeShellScript "vaultwarden-connect" ''
     set -euo pipefail

@@ -54,6 +54,15 @@ let
       }
       location = /index.html {
         add_header Cache-Control "no-cache";
+        sub_filter '</head>' '<link rel="stylesheet" href="/_infra/typography.css"></head>';
+      }
+      location = /_infra/typography.css {
+        alias /etc/nginx/theme/brand/typography.css;
+        default_type text/css;
+      }
+      location = /_infra/inter.woff2 {
+        alias /etc/nginx/theme/brand/inter.woff2;
+        default_type font/woff2;
       }
     }
   '';
@@ -124,6 +133,7 @@ let
     podman run "''${common[@]}" --name inbuxa-admin --user 101:101 \
       --env ${lib.escapeShellArg "API_BASE_URL=${public.webmail.url}"} \
       --volume ${admin}:/etc/nginx/conf.d/default.conf:ro \
+      --volume ${configPackage}/theme:/etc/nginx/theme:ro \
       --entrypoint /bin/sh \
       "$(selectImage ${images.admin} sha256:9863e347a0432dfeffd8f2abf3e3657ab3c328a57e068b9ccc0a28ea0e64f20f)" \
       -ec '/docker-entrypoint.d/40-api-base-url.sh; exec nginx -g "daemon off;"'

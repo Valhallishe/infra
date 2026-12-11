@@ -40,6 +40,8 @@
       nixarchserver = import ./hosts/nixarchserver/_build.nix {
         inherit pkgs topology endpoints;
         comin = inputs.comin.packages.${system}.comin;
+        # The stable input still packages Forgejo 17.0.1.
+        forgejoPackage = inputs.nixpkgs-autopush.legacyPackages.${system}.forgejo;
       };
     in
     {

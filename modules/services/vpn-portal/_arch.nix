@@ -1,13 +1,17 @@
-{ pkgs, public, ssoUrl, home, network, execAuthentik }:
+{ pkgs, public, ssoUrl, home, network, execAuthentik, brand }:
 let
   inherit (pkgs) lib;
   runtime = "/run/nixarchserver-vpn-portal";
+  typographyProxy = import ../../branding/_web-proxy.nix {
+    inherit pkgs brand;
+    upstreamPort = 3000;
+  };
   oci = import ../../../lib/rootless-podman.nix {
     inherit pkgs home runtime;
     name = "vpn-portal";
     uid = 952;
     subId = 658752;
-    registryRepositories = [ ];
+    registryRepositories = [ (builtins.head (lib.splitString "@" typographyProxy.image)) ];
   };
   oidc = pkgs.writeText "vpn-portal-oidc.py" (builtins.readFile ./oidc.py);
   prepare = pkgs.writeShellScript "vpn-portal-prepare" ''
@@ -59,8 +63,12 @@ let
       --userns keep-id:uid=1000,gid=1000 --sysctl net.ipv4.ip_unprivileged_port_start=0
     podman run --detach --pod vpn-portal --pull=never --name vpn-portal-app \
       --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 \
-      --env-file ${runtime}/portal.env --volume ${home}/data:/data \
+      --env-file ${runtime}/portal.env --env PORT=3000 --env HOSTNAME=127.0.0.1 \
+      --volume ${home}/data:/data \
       --volume ${resolver}:/etc/resolv.conf:ro localhost/valhallishe-vpn-portal:release
+    podman run --detach --pod vpn-portal --pull=missing --name vpn-portal-typography \
+      --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 \
+      ${typographyProxy.args}
   '';
   connect = pkgs.writeShellScript "vpn-portal-connect" ''
     set -euo pipefail

@@ -214,9 +214,21 @@ PostgreSQL и кэш моделей объявлены отдельно в ин�
 
 ## Темы сервисов
 
-Halo подключает Stylix с профилем из `modules/branding/`. Authentik применяет
-профиль из своей декларации при запуске. Тема Inbuxa применяется вместе с
-сервисом через Comin. Тему Nextcloud можно применить отдельно на Archserver:
+Профиль Valhallishe задаёт общие стопы светлоты и насыщенности HSLuv в
+`modules/branding/_profile.nix`. Для парных ролей светлой темы используется
+светлота `100 − L` при тех же оттенке и насыщенности. Профиль вычисляет
+палитры Base16 в HEX при вычислении конфигурации Nix.
+
+Тот же профиль задаёт Inter, шкалу размеров, веса и межстрочные интервалы.
+Authentik, Inbuxa, OpenCloud, PeerTube, Forgejo, Immich, Vaultwarden и портал
+аккаунта обслуживают Inter со своего домена. Stylix на Halo берёт из профиля
+шрифт и базовый размер приложений.
+
+Authentik применяет профиль при запуске. Тема Inbuxa применяется вместе с
+сервисом через Comin. Для отдельной установки Nextcloud на Archserver нужен
+установленный Custom CSS (`theming_customcss`). Скрипт включает приложение,
+загружает шрифт, обновляет типографику Valhallishe в пользовательском CSS
+и задаёт основные цвета через OCC.
 
 ```sh
 export SERVICE_THEMES=$(nix build .#service-themes --no-link --print-out-paths)
@@ -225,8 +237,6 @@ ssh archserver 'bash -s' < "$SERVICE_THEMES/nextcloud.sh"
 
 Артефакты nginx, OAuth и темы для Inbuxa собираются через `nix build .#inbuxa-config`.
 Порядок обновления описан в [документации Inbuxa](modules/services/inbuxa/README.md).
-Authentik получает CSS вместе с текущими логотипом и фоном, inbuxa загружает
-CSS в webmail, Nextcloud получает основной цвет и цвет фона через OCC.
 
 ## Общая сеть AmneziaWG
 
@@ -298,6 +308,12 @@ NixOS разрешает established/related и DNAT-соединения, пр�
 Пустой `voice_host` в Voice Chat Proxy использует адрес подключения игрока;
 при подключении по `mc.play.${infra.domain}` голосовой трафик идёт на Halo.
 Проверять UDP нужно протоколом Simple Voice Chat, а не TCP-проверкой порта.
+
+## Forgejo
+
+`git.valhallishe.net` обслуживается HAProxy на Halo и передаёт HTTPS-запросы
+через AWG к Forgejo на Archserver. DNS управляется отдельно. Вход и создание
+учётных записей выполняются через Authentik. Git доступен по HTTPS.
 
 ## Тема authentik
 

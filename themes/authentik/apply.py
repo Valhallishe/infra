@@ -24,7 +24,7 @@ with transaction.atomic():
     brand = Brand.objects.select_for_update().get(default=True)
     flow = Flow.objects.select_for_update().get(slug="default-authentication-flow")
     attributes = deepcopy(brand.attributes)
-    attributes.setdefault("settings", {}).setdefault("theme", {})["base"] = "dark"
+    attributes.setdefault("settings", {}).setdefault("theme", {})["base"] = "automatic"
     desired = {
         "branding_title": profile["name"],
         "branding_logo": assets["logo.svg"][0],

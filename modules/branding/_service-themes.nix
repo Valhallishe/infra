@@ -10,6 +10,14 @@ let
   c = colors inbuxaProfile.dark;
   light = colors inbuxaProfile.light;
   nextcloud = colors nextcloudProfile.dark;
+  mailType = import ./_typography.nix {
+    inherit pkgs;
+    brand = inbuxaProfile;
+  };
+  nextcloudType = import ./_typography.nix {
+    inherit pkgs;
+    brand = nextcloudProfile;
+  };
   authentik = import ../services/authentik/_branding.nix {
     inherit pkgs;
     brand = authentikProfile;
@@ -46,6 +54,24 @@ let
       }
       ''
         mkdir -p "$out"
+        cp ${mailType.font} "$out/inter.woff2"
+        cp ${pkgs.writeText "inbuxa-typography.css" ''
+          ${mailType.face "./inter.woff2"}
+          :root {
+            ${mailType.variables}
+          }
+          :root body {
+            ${mailType.body}
+          }
+          :root :is(button, input, select, textarea) {
+            font-family: var(--brand-font-family);
+          }
+          .login-card h1 {
+            font-size: var(--brand-size-heading);
+            font-weight: var(--brand-weight-semibold);
+            line-height: var(--brand-leading-heading);
+          }
+        ''} "$out/typography.css"
         cp ${pkgs.writeText "brand-dark.svg" (mailLogo c)} "$out/brand-dark.svg"
         cp ${pkgs.writeText "brand-light.svg" (mailLogo light)} "$out/brand-light.svg"
         rsvg-convert -w 420 -h 80 "$out/brand-dark.svg" -o "$out/logo.png"
@@ -163,13 +189,47 @@ pkgs.linkFarm "service-themes" {
       }
     }
   '';
-  "nextcloud.sh" = pkgs.writeText "nextcloud.sh" ''
-    set -eu
+  "nextcloud.sh" = pkgs.runCommand "nextcloud.sh" { } ''
+    cat > "$out" <<'SCRIPT'
+    set -euo pipefail
     occ() {
       docker exec -u www-data nextcloud-aio-nextcloud php occ "$@"
     }
+
+    occ app:enable theming_customcss
+    existing=$(occ config:app:get theming_customcss customcss --default-value="")
+    css=$(printf '%s\n' "$existing" | sed '/^\/\* BEGIN VALHALLISHE TYPOGRAPHY \*\/$/,/^\/\* END VALHALLISHE TYPOGRAPHY \*\/$/d')
+
+    base64 -d <<'FONT' | docker exec -i -u 0 nextcloud-aio-nextcloud sh -ec '
+      dir=/var/www/html/themes/valhallishe
+      mkdir -p "$dir"
+      tmp=$(mktemp "$dir/.inter.XXXXXX")
+      trap "rm -f -- $tmp" EXIT
+      cat > "$tmp"
+      chmod 0644 "$tmp"
+      mv -f "$tmp" "$dir/inter.woff2"
+    '
+    SCRIPT
+    base64 ${nextcloudType.font} >> "$out"
+    cat >> "$out" <<'SCRIPT'
+    FONT
+
+    css=$(printf '%s\n' "$css"; cat <<'CSS'
+    /* BEGIN VALHALLISHE TYPOGRAPHY */
+    ${nextcloudType.face "/themes/valhallishe/inter.woff2"}
+    :root {
+      ${nextcloudType.variables}
+      --font-face: var(--brand-font-family);
+      --default-font-size: var(--brand-size-body);
+      --default-line-height: var(--brand-leading-body);
+    }
+    /* END VALHALLISHE TYPOGRAPHY */
+    CSS
+    )
+    occ config:app:set theming_customcss customcss --value "$css"
     occ theming:config primary_color '${nextcloud.base0D}'
     occ theming:config background_color '${nextcloud.base00}'
     occ theming:config background backgroundColor
+    SCRIPT
   '';
 }

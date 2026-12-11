@@ -38,6 +38,8 @@ let
     [ color "0 0 420 80" ''x="0" y="0" width="80" height="80"'' ''x="94" y="54"'' ''font-size="38"'' ''letter-spacing="3"'' ]
     (builtins.readFile brand.wordmark));
   symbol = color: pkgs.writeText "opencloud-symbol.svg" (lib.replaceStrings [ "#ffab65" ] [ color ] (builtins.readFile brand.symbol));
+  type = import ../../branding/_typography.nix { inherit pkgs brand; };
+  fontUrl = "/themes/opencloud/assets/inter.woff2";
   defaultTheme = builtins.fromJSON (builtins.readFile ./theme.json);
   themed = defaultTheme // {
     common = defaultTheme.common // { name = brand.name; slogan = "${brand.name} Files"; logo = "themes/opencloud/assets/valhallishe-logo.svg"; };
@@ -47,6 +49,11 @@ let
           logo = "themes/opencloud/assets/valhallishe-logo.svg";
           logoMobile = "themes/opencloud/assets/valhallishe-symbol.svg";
           favicon = "themes/opencloud/assets/valhallishe-symbol.svg";
+          designTokens = {
+            fontFamily = type.family;
+            fontSize = type.sizes.body;
+            fontSource = fontUrl;
+          };
         };
         themes = map (t: let c = if t.isDark then brand.dark else brand.light; in t // {
           logo = if t.isDark then "themes/opencloud/assets/valhallishe-logo.svg" else "themes/opencloud/assets/valhallishe-logo-light.svg";
@@ -65,6 +72,7 @@ let
   };
   theme = pkgs.runCommand "opencloud-theme" { } ''
     mkdir -p "$out/opencloud/assets"
+    cp ${type.font} "$out/opencloud/assets/inter.woff2"
     cp ${wordmark "#${brand.dark.base0D}"} "$out/opencloud/assets/valhallishe-logo.svg"
     cp ${wordmark "#${brand.light.base0D}"} "$out/opencloud/assets/valhallishe-logo-light.svg"
     cp ${symbol "#${brand.dark.base0D}"} "$out/opencloud/assets/valhallishe-symbol.svg"
@@ -116,7 +124,13 @@ let
   '';
   welcome = pkgs.runCommand "opencloud-welcome" { } ''
     mkdir -p "$out"
-    cp ${pkgs.replaceVars ./welcome.html { issuer = "${ssoUrl}/application/o/opencloud/"; }} "$out/index.html"
+    cp ${pkgs.replaceVars ./welcome.html {
+      issuer = "${ssoUrl}/application/o/opencloud/";
+      inherit (brand.dark) base00 base04 base05 base0D;
+      fontFace = type.face fontUrl;
+      typography = type.variables;
+      bodyType = type.body;
+    }} "$out/index.html"
   '';
   nginx = pkgs.writeText "opencloud-nginx.conf" ''
     pid /tmp/nginx.pid;

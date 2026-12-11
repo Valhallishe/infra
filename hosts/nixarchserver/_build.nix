@@ -1,6 +1,7 @@
 {
   pkgs,
   comin,
+  forgejoPackage,
   topology,
   endpoints,
 }:
@@ -8,6 +9,7 @@ let
   inherit (pkgs) lib;
   decrypt = file: "${lib.getExe pkgs.age} --decrypt -i /etc/ssh/ssh_host_ed25519_key ${file}";
   host = topology.hosts.nixarchserver;
+  brand = topology.branding.${topology.hosts.${host.publicGateway}.branding};
   target = service: {
     host = "nixarchserver";
     inherit service;
@@ -15,7 +17,7 @@ let
   };
   public = service: endpoints.public host.publicGateway (target service);
   vpnPortal = import ../../modules/services/vpn-portal/_arch.nix {
-    inherit pkgs;
+    inherit pkgs brand;
     public = public "vpn-portal";
     ssoUrl = (public "authentik").url;
     home = host.services.vpn-portal.storage.data.location;
@@ -30,6 +32,24 @@ let
       linkSubnet = "169.254.248";
       ports = [ host.services.vpn-portal.flows.http.port ];
       hostTcpPorts = [ 13001 ];
+      httpsEgress = true;
+    };
+  };
+  forgejo = import ../../modules/services/forgejo/_arch.nix {
+    inherit pkgs forgejoPackage brand;
+    instance = host.services.forgejo;
+    public = public "forgejo";
+    ssoUrl = (public "authentik").url;
+    execAuthentik = authentik.execWorker;
+    network = import ../../lib/routed-container-network.nix {
+      inherit pkgs;
+      name = "forgejo";
+      serviceAddress = host.services.forgejo.overlayAddress;
+      gatewaySources = with topology.nodes.halo; [ ip serviceHostIp ];
+      awgInterface = topology.network.interface;
+      uplinkInterface = "enp45s0";
+      linkSubnet = "169.254.247";
+      ports = [ host.services.forgejo.flows.http.port ];
       httpsEgress = true;
     };
   };
@@ -108,7 +128,7 @@ let
     execAuthentik = authentik.execWorker;
   };
   vaultwarden = import ../../modules/services/vaultwarden/_arch.nix {
-    inherit pkgs decrypt;
+    inherit pkgs decrypt brand;
     instance = host.services.vaultwarden;
     public = public "vaultwarden";
     network = import ../../lib/routed-container-network.nix {
@@ -125,7 +145,7 @@ let
     ssoUrl = (public "authentik").url;
   };
   immich = import ../../modules/services/immich/_arch.nix {
-    inherit pkgs decrypt;
+    inherit pkgs decrypt brand;
     instance = host.services.immich;
     network = import ../../lib/routed-container-network.nix {
       inherit pkgs;
@@ -235,6 +255,9 @@ let
   ++ lib.optionals (host.services.vpn-portal != null) [
     { name = "nixarchserver-vpn-portal.service"; source = vpnPortal.unit; }
     { name = "nixarchserver-vpn-api-relay.service"; source = vpnPortal.relayUnit; }
+  ]
+  ++ lib.optionals (host.services.forgejo != null) [
+    { name = "nixarchserver-forgejo.service"; source = forgejo.unit; }
   ]
   ++ lib.optionals (host.services.peertube != null) [
     {

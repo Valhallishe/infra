@@ -51,6 +51,7 @@ in
       (toArch "admin.mail" "inbuxa" "admin")
       (toArch "mc.play" "minecraft" "tcp")
       (toArch "mc.play" "minecraft" "udp")
+      (toArch "git" "forgejo" "http")
       {
         domain = "push.${config.infra.domain}";
         to = {

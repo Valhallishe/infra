@@ -14,6 +14,9 @@
 }:
 let
   inherit (pkgs) lib;
+  type = import ../../branding/_typography.nix { inherit pkgs brand; };
+  pluginName = "valhallishe-publish";
+  pluginVersion = "1.1.0";
   files = storage.files.location;
   mounts = import ../../../lib/storage-mounts.nix { inherit lib; } [ storage.files ];
   apiUrl = "http://127.0.0.1/api/v1";
@@ -42,20 +45,38 @@ let
   );
   manifest = pkgs.writeText "package.json" (
     builtins.toJSON {
-      name = "peertube-plugin-valhallishe-publish";
-      version = "1.0.0";
+      name = "peertube-plugin-${pluginName}";
+      version = pluginVersion;
       description = "Enforce Authentik membership for publishing videos";
       homepage = "https://github.com/Valhallishe/infra";
       author = brand.name;
       bugs = "https://github.com/Valhallishe/infra/issues";
       engine.peertube = ">=8.3.0 <9";
       library = "./main.cjs";
+      staticDirs.fonts = "fonts";
+      css = [ "typography.css" ];
     }
   );
   publishPlugin = pkgs.runCommand "peertube-plugin-valhallishe-publish" { } ''
-    mkdir -p "$out"
+    mkdir -p "$out/fonts"
     cp ${./publish.cjs} "$out/main.cjs"
     cp ${manifest} "$out/package.json"
+    cp ${type.font} "$out/fonts/inter.woff2"
+    cp ${pkgs.writeText "peertube-typography.css" ''
+      ${type.face "/plugins/${pluginName}/${pluginVersion}/static/fonts/inter.woff2"}
+      :root {
+        ${type.variables}
+      }
+      #custom-css {
+        ${type.body}
+      }
+      #custom-css :is(button, input, select, textarea) {
+        font-family: var(--brand-font-family);
+      }
+      #custom-css my-header .instance-name {
+        font-weight: var(--brand-weight-bold);
+      }
+    ''} "$out/typography.css"
   '';
   pluginPath = "/opt/${baseNameOf (toString publishPlugin)}/peertube-plugin-valhallishe-publish";
   entrypoint = pkgs.writeText "peertube-entrypoint" ''
@@ -111,7 +132,12 @@ let
     SQL
   '';
   environment = {
-    NODE_CONFIG = builtins.toJSON { listen = { hostname = "0.0.0.0"; port = 80; }; };
+    NODE_CONFIG = builtins.toJSON {
+      listen = {
+        hostname = "0.0.0.0";
+        port = 80;
+      };
+    };
     PEERTUBE_DB_HOSTNAME = "postgres";
     PEERTUBE_DB_NAME = "peertube";
     PEERTUBE_DB_USERNAME = "peertube";
@@ -197,11 +223,14 @@ let
       docker.io/library/redis@sha256:7958cfbb9d152f87dadfbc89f1b0b15938f0b81ff8982feb327476f4911935c3
 
     logo=$(base64 -w0 ${brand.symbol})
-    export PEERTUBE_INSTANCE_CUSTOMIZATIONS_CSS="my-header .instance-name { font-weight: 700; }
-    my-header img.logo { content: url(data:image/svg+xml;base64,$logo); object-fit: contain; }"
+    export PEERTUBE_INSTANCE_CUSTOMIZATIONS_CSS="my-header img.logo { content: url(data:image/svg+xml;base64,$logo); object-fit: contain; }"
     podman run "''${common[@]}" --name peertube-app --user 999:999 \
       --env-file ${runtime}/peertube.env --env PEERTUBE_INSTANCE_CUSTOMIZATIONS_CSS \
-      ${lib.concatStringsSep " " (lib.mapAttrsToList (key: value: "--env " + lib.escapeShellArg "${key}=${value}") environment)} \
+      ${
+        lib.concatStringsSep " " (
+          lib.mapAttrsToList (key: value: "--env " + lib.escapeShellArg "${key}=${value}") environment
+        )
+      } \
       --volume ${lib.escapeShellArg "${files}:/data"} \
       --volume ${lib.escapeShellArg "${storage.config.location}:/config"} \
       --volume ${runtime}/access:/run/peertube-access:ro \

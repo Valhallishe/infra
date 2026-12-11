@@ -16,14 +16,18 @@
     } catch (_) {}
   </script>
   <style>
+    @fontFace@
+    :root {
+      @typography@
+    }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #141414; color: #f5f5f5; font: 16px system-ui, sans-serif; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #@base00@; color: #@base05@; @bodyType@ }
     main { width: min(90vw, 440px); padding: 3rem 2rem; text-align: center; }
     img { display: block; width: min(280px, 75%); height: auto; margin: 0 auto 1rem; }
-    h1 { margin: 0 0 .65rem; font-size: 1.5rem; }
-    p { margin: 0 0 2rem; color: #ccc; }
-    a { display: inline-block; padding: .8rem 2rem; border-radius: .5rem; background: #ffab65; color: #141414; text-decoration: none; font-weight: 650; }
-    a:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    h1 { margin: 0 0 .65rem; font-size: var(--brand-size-heading); font-weight: var(--brand-weight-semibold); line-height: var(--brand-leading-heading); }
+    p { margin: 0 0 2rem; color: #@base04@; }
+    a { display: inline-block; padding: .8rem 2rem; border-radius: .5rem; background: #@base0D@; color: #@base00@; text-decoration: none; font-weight: var(--brand-weight-semibold); }
+    a:focus-visible { outline: 3px solid #@base0D@; outline-offset: 4px; }
   </style>
 </head>
 <body><main>

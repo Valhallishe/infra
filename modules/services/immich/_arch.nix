@@ -1,10 +1,14 @@
-{ pkgs, decrypt, instance, network }:
+{ pkgs, decrypt, instance, network, brand }:
 let
   inherit (pkgs) lib;
   inherit (instance) storage;
   runtime = "/run/nixarchserver-immich";
   home = builtins.dirOf storage.database.location;
   mounts = import ../../../lib/storage-mounts.nix { inherit lib; } [ storage.library storage.database ];
+  typographyProxy = import ../../branding/_web-proxy.nix {
+    inherit pkgs brand;
+    upstreamPort = 2283;
+  };
   images = {
     server = "ghcr.io/immich-app/immich-server@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd";
     machineLearning = "ghcr.io/immich-app/immich-machine-learning@sha256:739405742a79bd7447227c553bb62ed5491aa36acf00bc667af7f9c93b6fae91";
@@ -16,7 +20,9 @@ let
     name = "immich";
     uid = 957;
     subId = 331072;
-    registryRepositories = map (image: builtins.head (lib.splitString "@" image)) (builtins.attrValues images);
+    registryRepositories = map (image: builtins.head (lib.splitString "@" image)) (
+      builtins.attrValues images ++ [ typographyProxy.image ]
+    );
   };
   resolver = pkgs.writeText "immich-resolv.conf" "nameserver 1.1.1.1\n";
   hosts = pkgs.writeText "immich-hosts" ''
@@ -72,11 +78,13 @@ let
       --volume ${lib.escapeShellArg "${storage.modelCache.location}:/cache"} \
       ${images.machineLearning}
     podman run "''${common[@]}" --name immich_server --cap-drop ALL \
-      --env-file ${runtime}/immich.env --env IMMICH_PORT=80 \
+      --env-file ${runtime}/immich.env --env IMMICH_PORT=2283 --env IMMICH_HOST=127.0.0.1 \
       --env DB_HOSTNAME=127.0.0.1 --env REDIS_HOSTNAME=127.0.0.1 \
       --volume ${lib.escapeShellArg "${storage.library.location}:/data"} \
       --volume /etc/localtime:/etc/localtime:ro \
       ${images.server}
+    podman run "''${common[@]}" --name immich_typography --user 1000:1000 \
+      ${typographyProxy.args}
   '';
   connect = pkgs.writeShellScript "immich-connect" ''
     set -euo pipefail

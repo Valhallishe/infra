@@ -94,7 +94,8 @@ let
       --volume ${lib.escapeShellArg "${storage.data.location}:/data"} \
       --volume ${lib.escapeShellArg "${storage.templates.location}:/templates:ro"})
     podman run "''${common[@]}" "''${app[@]}" --name authentik-server \
-      --volume ${branding}:/opt/infra-branding:ro ${images.app} server
+      --volume ${branding}:/opt/infra-branding:ro \
+      --volume ${branding}/fonts:/web/dist/valhallishe:ro ${images.app} server
     podman run "''${common[@]}" "''${app[@]}" --name authentik-worker \
       --env AUTHENTIK_LISTEN__HTTP=127.0.0.1:9000 --env AUTHENTIK_LISTEN__METRICS=127.0.0.1:9301 \
       --volume ${lib.escapeShellArg "${storage.certificates.location}:/certs"} \

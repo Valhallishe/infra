@@ -129,7 +129,7 @@ in
         flows.http = { port = 80; overlay = true; };
         storage.data.location = "${config.infra.systemStorage}/vpn-portal";
       };
-      # Existing installations published through Halo.
+      # Existing installation outside this configuration.
       nextcloud = {
         branding = "valhallishe";
         flows.http.port = 6084;
@@ -152,6 +152,11 @@ in
             port = 25565;
           };
         };
+      };
+      forgejo = {
+        overlayAddress = "10.1.2.10";
+        flows.http = { port = 3000; overlay = true; };
+        storage.data.location = "${config.infra.systemStorage}/forgejo";
       };
     };
   };
