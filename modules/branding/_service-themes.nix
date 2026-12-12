@@ -223,7 +223,7 @@ pkgs.linkFarm "service-themes" {
       docker exec -u www-data nextcloud-aio-nextcloud php occ "$@"
     }
 
-    occ app:enable theming_customcss
+    occ app:enable theming_customcss || occ app:install theming_customcss
     existing=$(occ config:app:get theming_customcss customcss --default-value="")
     css=$(printf '%s\n' "$existing" | sed '/^\/\* BEGIN VALHALLISHE TYPOGRAPHY \*\/$/,/^\/\* END VALHALLISHE TYPOGRAPHY \*\/$/d')
 

@@ -21,6 +21,8 @@
   --color-card: var(--brand-surface);
   --color-menu: var(--brand-surface);
   --color-secondary: var(--brand-divider);
+  --color-button: var(--brand-sunken);
+  --color-light-border: var(--brand-divider);
   --color-hover: var(--brand-hover);
   --color-active: var(--brand-hover);
   --color-input-background: var(--brand-surface);

@@ -26,7 +26,8 @@ let
       ${typography.body}
     }
   '';
-  stylesheetLink = ''<link rel="stylesheet" href="{{AssetUrlPrefix}}/valhallishe/typography.css">'';
+  stylesheetVersion = builtins.substring 0 12 (baseNameOf (toString stylesheet));
+  stylesheetLink = ''<link rel="stylesheet" href="{{AssetUrlPrefix}}/valhallishe/typography.css?v=${stylesheetVersion}">'';
   settings = pkgs.writeText "forgejo-app.ini" ''
     APP_NAME = Valhallishe Git
     RUN_MODE = prod
@@ -77,9 +78,13 @@ let
     install -D -m 0644 ${typography.font} ${home}/custom/public/assets/valhallishe/inter.woff2
     mkdir -p ${home}/custom/templates/custom
     header=${home}/custom/templates/custom/header.tmpl
-    if ! grep -Fxq ${lib.escapeShellArg stylesheetLink} "$header" 2>/dev/null; then
-      printf '\n%s\n' ${lib.escapeShellArg stylesheetLink} >> "$header"
+    header_new=$(mktemp "$header.XXXXXXXX")
+    trap 'rm -f -- "$header_new"' EXIT
+    if test -f "$header"; then
+      sed '/^<link rel="stylesheet" href="{{AssetUrlPrefix}}\/valhallishe\/typography\.css\(?v=[a-z0-9]\{12\}\)\?">$/d' "$header" > "$header_new"
     fi
+    printf '%s\n' ${lib.escapeShellArg stylesheetLink} >> "$header_new"
+    mv -f -- "$header_new" "$header"
     ${pkgs.python3}/bin/python3 ${./merge-settings.py} ${settings} ${home}/app.ini
     if ! test -s ${home}/client-secret; then
       ${lib.getExe pkgs.openssl} rand -hex 32 > ${home}/client-secret.tmp

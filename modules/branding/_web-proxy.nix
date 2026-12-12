@@ -37,6 +37,7 @@ let
     }
     ${builtins.readFile themeCss}
   '';
+  cssVersion = builtins.substring 0 12 (baseNameOf (toString css));
   config = pkgs.writeText "service-typography-nginx.conf" ''
     pid /tmp/nginx.pid;
     events {}
@@ -78,7 +79,7 @@ let
         }
         location ^~ /api/ { proxy_pass http://127.0.0.1:${toString upstreamPort}; }
         location / {
-          sub_filter '</head>' '<link rel="stylesheet" href="/_infra/typography.css"></head>';
+          sub_filter '</head>' '<link rel="stylesheet" href="/_infra/typography.css?v=${cssVersion}"></head>';
           proxy_pass http://127.0.0.1:${toString upstreamPort};
         }
       }

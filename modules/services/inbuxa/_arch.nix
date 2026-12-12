@@ -18,6 +18,7 @@ let
     registryRepositories = map (image: builtins.head (lib.splitString "@" image)) (builtins.attrValues images);
   };
   resolver = pkgs.writeText "inbuxa-resolv.conf" "nameserver 1.1.1.1\n";
+  cssVersion = builtins.substring 0 12 (baseNameOf (toString configPackage));
   nginx = pkgs.writeText "inbuxa-podman-nginx.conf" ''
     pid /tmp/nginx.pid;
     events {}
@@ -29,8 +30,10 @@ let
       uwsgi_temp_path /tmp/nginx-uwsgi;
       scgi_temp_path /tmp/nginx-scgi;
       ${lib.replaceStrings
-        [ "listen 8080;" "resolver 127.0.0.11 valid=10s;" "http://server:8080" "http://webmail:8080" ]
-        [ "listen 80;" "" "http://127.0.0.1:8080" "http://127.0.0.1:8082" ]
+        [ "listen 8080;" "resolver 127.0.0.11 valid=10s;" "http://server:8080" "http://webmail:8080"
+          ''href="/_infra/typography.css"'' ''href="/_infra/login.css"'' ]
+        [ "listen 80;" "" "http://127.0.0.1:8080" "http://127.0.0.1:8082"
+          ''href="/_infra/typography.css?v=${cssVersion}"'' ''href="/_infra/login.css?v=${cssVersion}"'' ]
         (builtins.readFile ./nginx.conf)}
     }
   '';
@@ -54,7 +57,7 @@ let
       }
       location = /index.html {
         add_header Cache-Control "no-cache";
-        sub_filter '</head>' '<link rel="stylesheet" href="/_infra/typography.css"><link rel="stylesheet" href="/_infra/admin.css"></head>';
+        sub_filter '</head>' '<link rel="stylesheet" href="/_infra/typography.css?v=${cssVersion}"><link rel="stylesheet" href="/_infra/admin.css?v=${cssVersion}"></head>';
       }
       location = /_infra/admin.css {
         alias /etc/nginx/theme/brand/admin.css;

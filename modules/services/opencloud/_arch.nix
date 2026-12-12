@@ -112,6 +112,8 @@ let
       };
     };
   };
+  themeJson = pkgs.writeText "theme.json" (builtins.toJSON themed);
+  themeVersion = builtins.substring 0 12 (baseNameOf (toString themeJson));
   theme = pkgs.runCommand "opencloud-theme" { } ''
     mkdir -p "$out/opencloud/assets"
     cp ${type.font} "$out/opencloud/assets/inter.woff2"
@@ -119,7 +121,8 @@ let
     cp ${wordmark "#${brand.light.base0D}"} "$out/opencloud/assets/valhallishe-logo-light.svg"
     cp ${symbol "#${brand.dark.base0D}"} "$out/opencloud/assets/valhallishe-symbol.svg"
     cp ${symbol "#${brand.light.base0D}"} "$out/opencloud/assets/valhallishe-symbol-light.svg"
-    cp ${pkgs.writeText "theme.json" (builtins.toJSON themed)} "$out/opencloud/valhallishe.json"
+    cp ${themeJson} "$out/opencloud/valhallishe.json"
+    cp ${themeJson} "$out/opencloud/valhallishe-${themeVersion}.json"
   '';
   proxy = pkgs.writeText "opencloud-proxy.yaml" (builtins.toJSON {
     additional_policies = [{ name = "default"; routes = map (route: {
@@ -236,7 +239,7 @@ let
         WEBFINGER_ANDROID_OIDC_CLIENT_ID = "valhallishe-opencloud";
         WEBFINGER_IOS_OIDC_CLIENT_ID = "valhallishe-opencloud";
         WEB_ASSET_THEMES_PATH = "/opt/branding";
-        WEB_UI_THEME_PATH = "/themes/opencloud/valhallishe.json";
+        WEB_UI_THEME_PATH = "/themes/opencloud/valhallishe-${themeVersion}.json";
       };
       volumes = [
         "/run/nixarchserver-opencloud/opencloud.yaml:/etc/opencloud/opencloud.yaml:ro"
