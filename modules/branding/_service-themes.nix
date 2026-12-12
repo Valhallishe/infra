@@ -279,6 +279,9 @@ pkgs.linkFarm "service-themes" {
     }
     :root body,
     :root body[data-themes] {
+      --font-face: var(--brand-font-family);
+      --default-font-size: var(--brand-size-body);
+      --default-line-height: var(--brand-leading-body);
       --color-main-background: var(--brand-surface);
       --color-background-hover: var(--brand-hover);
       --color-background-dark: var(--brand-sunken);
