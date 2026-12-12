@@ -81,7 +81,7 @@ let
     header_new=$(mktemp "$header.XXXXXXXX")
     trap 'rm -f -- "$header_new"' EXIT
     if test -f "$header"; then
-      sed '/^<link rel="stylesheet" href="{{AssetUrlPrefix}}\/valhallishe\/typography\.css\(?v=[a-z0-9]\{12\}\)\?">$/d' "$header" > "$header_new"
+      ${lib.getExe pkgs.gnused} '/^<link rel="stylesheet" href="{{AssetUrlPrefix}}\/valhallishe\/typography\.css\(?v=[a-z0-9]\{12\}\)\?">$/d' "$header" > "$header_new"
     fi
     printf '%s\n' ${lib.escapeShellArg stylesheetLink} >> "$header_new"
     mv -f -- "$header_new" "$header"

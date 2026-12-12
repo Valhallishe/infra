@@ -363,11 +363,17 @@ let
       fi
     done
 
+    # A failed switch can leave new unit links alongside processes still
+    # running the previous configuration. Compare with the activated profile.
+    activated=/nix/var/nix/profiles/nixarchserver
     changed=()
     for unit in "''${units[@]}"; do
       source=$(readlink -f "$system/units/$unit")
-      if [[ $(readlink "$directory/$unit" || :) != "$source" ]]; then
+      installed=$(readlink "$directory/$unit" || :)
+      if [[ $installed != "$source" ]]; then
         ln -sfn "$source" "$directory/$unit"
+      fi
+      if [[ $installed != "$source" || -e "$activated" && $(readlink -f "$activated/units/$unit" || :) != "$source" ]]; then
         changed+=("$unit")
       fi
     done
@@ -397,7 +403,7 @@ let
       systemctl start "$unit"
     done
     # Retain the activated closure independently of Comin's next candidate.
-    nix-env --profile /nix/var/nix/profiles/nixarchserver --set "$system"
+    nix-env --profile "$activated" --set "$system"
     # Comin restarts itself after recording the deployment when its unit changes.
   '';
 in
