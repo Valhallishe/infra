@@ -6,12 +6,22 @@ let
   hostNetwork = "${lib.getExe' pkgs.util-linux "nsenter"} -t 1 -n";
   resolver = pkgs.writeText "forgejo-resolv.conf" "nameserver 1.1.1.1\n";
   typography = import ../../branding/_typography.nix { inherit pkgs brand; };
+  palette = import ../../branding/_palette-css.nix { inherit lib brand; };
   stylesheet = pkgs.writeText "forgejo-typography.css" ''
     ${typography.face "./inter.woff2"}
     :root {
       ${typography.variables}
-      --fonts-regular: var(--brand-font-family);
+      ${palette.light}
     }
+    :root[data-theme$="-dark"] {
+      ${palette.dark}
+    }
+    @media (prefers-color-scheme: dark) {
+      :root[data-theme$="-auto"] {
+        ${palette.dark}
+      }
+    }
+    ${builtins.readFile ./theme.css}
     :root body {
       ${typography.body}
     }

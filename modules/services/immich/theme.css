@@ -1,0 +1,23 @@
+:root:root,
+:root.dark {
+  --immich-ui-light: var(--brand-canvas);
+  --immich-ui-dark: var(--brand-text);
+  --immich-ui-gray: var(--brand-surface);
+  --immich-ui-muted: var(--brand-muted);
+  --immich-ui-default-border: var(--brand-divider);
+  --immich-ui-warning: var(--brand-warning);
+  --immich-ui-primary-50: color-mix(in srgb, var(--brand-accent) 8%, var(--brand-surface));
+  --immich-ui-primary-100: color-mix(in srgb, var(--brand-accent) 16%, var(--brand-surface));
+  --immich-ui-primary-200: color-mix(in srgb, var(--brand-accent) 32%, var(--brand-surface));
+  --immich-ui-primary-300: color-mix(in srgb, var(--brand-accent) 54%, var(--brand-surface));
+  --immich-ui-primary-400: color-mix(in srgb, var(--brand-accent) 75%, var(--brand-surface));
+  --immich-ui-primary-500: var(--brand-accent);
+  --immich-ui-primary-600: var(--brand-accent-hover);
+  --immich-ui-primary-700: color-mix(in srgb, var(--brand-accent) 75%, var(--brand-strong));
+  --immich-ui-primary-800: color-mix(in srgb, var(--brand-accent) 55%, var(--brand-strong));
+  --immich-ui-primary-900: color-mix(in srgb, var(--brand-accent) 30%, var(--brand-strong));
+  --immich-ui-primary-950: color-mix(in srgb, var(--brand-accent) 15%, var(--brand-strong));
+  --immich-ui-success-500: var(--brand-success);
+  --immich-ui-error-500: var(--brand-danger);
+  background-color: var(--brand-canvas);
+}

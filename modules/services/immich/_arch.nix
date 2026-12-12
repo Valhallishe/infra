@@ -8,6 +8,7 @@ let
   typographyProxy = import ../../branding/_web-proxy.nix {
     inherit pkgs brand;
     upstreamPort = 2283;
+    themeCss = ./theme.css;
   };
   images = {
     server = "ghcr.io/immich-app/immich-server@sha256:fc880c1bf665b4aab1e74c15e56ab871225989cd546536e6b77e771869af06bd";

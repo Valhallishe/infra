@@ -2,26 +2,40 @@
   pkgs,
   brand,
   upstreamPort,
+  themeCss,
 }:
 let
+  palette = import ./_palette-css.nix { inherit (pkgs) lib; inherit brand; };
   typography = import ./_typography.nix { inherit pkgs brand; };
   css = pkgs.writeText "service-typography.css" ''
     ${typography.face "/_infra/inter.woff2"}
     :root {
       ${typography.variables}
+      ${palette.light}
+    }
+    :root.dark {
+      ${palette.dark}
     }
     :root body {
       --font-sans: var(--brand-font-family);
+      --default-font-family: var(--brand-font-family);
       --mantine-font-family: var(--brand-font-family);
+      --font-weight-normal: var(--brand-weight-regular);
+      --font-weight-medium: var(--brand-weight-medium);
+      --font-weight-semibold: var(--brand-weight-semibold);
+      --font-weight-bold: var(--brand-weight-bold);
       --text-xs: var(--brand-size-caption);
       --text-sm: var(--brand-size-small);
       --text-base: var(--brand-size-body);
       --text-2xl: var(--brand-size-heading);
+      --text-base--line-height: var(--brand-leading-body);
+      --text-2xl--line-height: var(--brand-leading-heading);
       ${typography.body}
     }
     :root :is(button, input, select, textarea) {
       font-family: var(--brand-font-family);
     }
+    ${builtins.readFile themeCss}
   '';
   config = pkgs.writeText "service-typography-nginx.conf" ''
     pid /tmp/nginx.pid;

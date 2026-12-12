@@ -1,0 +1,26 @@
+:root.color-palette:root {
+  --bg: var(--brand-canvas);
+  --fg: var(--brand-text);
+  --bg-secondary: var(--brand-sunken);
+  --menu-bg: var(--brand-surface);
+  --menu-fg: var(--brand-text);
+  --menu-bg-400: var(--brand-hover);
+  --menu-bg-500: var(--brand-surface);
+  --menu-fg-350: var(--brand-muted);
+  --menu-fg-500: var(--brand-text);
+  --input-bg: var(--brand-surface);
+  --input-fg: var(--brand-text);
+  --input-border-color: var(--brand-outline);
+  --input-placeholder-color: var(--brand-muted);
+  --primary: var(--brand-accent);
+  --primary-500: var(--brand-accent);
+  --primary-450: var(--brand-accent-hover);
+  --primary-650: var(--brand-accent-hover);
+  --on-primary: var(--brand-canvas);
+  --input-check-active-bg: var(--brand-accent);
+  --input-check-active-fg: var(--brand-canvas);
+  --border-primary: var(--brand-accent);
+  --border-secondary: var(--brand-divider);
+  --bs-font-sans-serif: var(--brand-font-family);
+  --bs-body-font-family: var(--brand-font-family);
+}

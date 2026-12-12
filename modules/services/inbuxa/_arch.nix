@@ -54,7 +54,11 @@ let
       }
       location = /index.html {
         add_header Cache-Control "no-cache";
-        sub_filter '</head>' '<link rel="stylesheet" href="/_infra/typography.css"></head>';
+        sub_filter '</head>' '<link rel="stylesheet" href="/_infra/typography.css"><link rel="stylesheet" href="/_infra/admin.css"></head>';
+      }
+      location = /_infra/admin.css {
+        alias /etc/nginx/theme/brand/admin.css;
+        default_type text/css;
       }
       location = /_infra/typography.css {
         alias /etc/nginx/theme/brand/typography.css;

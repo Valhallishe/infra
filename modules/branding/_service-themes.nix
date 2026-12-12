@@ -14,10 +14,12 @@ let
     inherit pkgs;
     brand = inbuxaProfile;
   };
+  mailPalette = import ./_palette-css.nix { inherit lib; brand = inbuxaProfile; };
   nextcloudType = import ./_typography.nix {
     inherit pkgs;
     brand = nextcloudProfile;
   };
+  nextcloudPalette = import ./_palette-css.nix { inherit lib; brand = nextcloudProfile; };
   authentik = import ../services/authentik/_branding.nix {
     inherit pkgs;
     brand = authentikProfile;
@@ -59,6 +61,12 @@ let
           ${mailType.face "./inter.woff2"}
           :root {
             ${mailType.variables}
+            --default-font-family: var(--brand-font-family);
+            --font-sans: var(--brand-font-family);
+            --text-xs: var(--brand-size-caption);
+            --text-sm: var(--brand-size-small);
+            --text-base: var(--brand-size-body);
+            --text-2xl: var(--brand-size-heading);
           }
           :root body {
             ${mailType.body}
@@ -72,6 +80,25 @@ let
             line-height: var(--brand-leading-heading);
           }
         ''} "$out/typography.css"
+        cp ${pkgs.writeText "inbuxa-admin.css" ''
+          :root:root { ${mailPalette.light} }
+          :root:root.dark { ${mailPalette.dark} }
+          ${builtins.readFile ./shadcn-theme.css}
+          :root:root[data-palette] {
+            --content-background: var(--brand-sunken);
+            --highlight: var(--brand-warning);
+            --highlight-soft: color-mix(in srgb, var(--brand-warning) 16%, var(--brand-surface));
+            --chart-1: var(--brand-accent);
+            --chart-2: var(--brand-warning);
+            --chart-3: var(--brand-info);
+            --chart-4: var(--brand-success);
+            --chart-5: var(--brand-danger);
+          }
+        ''} "$out/admin.css"
+        cp ${pkgs.writeText "inbuxa-login.css" ''
+          :root { ${mailPalette.adaptive} }
+          ${builtins.readFile ../services/inbuxa/login-theme.css}
+        ''} "$out/login.css"
         cp ${pkgs.writeText "brand-dark.svg" (mailLogo c)} "$out/brand-dark.svg"
         cp ${pkgs.writeText "brand-light.svg" (mailLogo light)} "$out/brand-light.svg"
         rsvg-convert -w 420 -h 80 "$out/brand-dark.svg" -o "$out/logo.png"
@@ -219,9 +246,37 @@ pkgs.linkFarm "service-themes" {
     ${nextcloudType.face "/themes/valhallishe/inter.woff2"}
     :root {
       ${nextcloudType.variables}
+      ${nextcloudPalette.light}
       --font-face: var(--brand-font-family);
       --default-font-size: var(--brand-size-body);
       --default-line-height: var(--brand-leading-body);
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not(:has(> body:is([data-theme-light], [data-theme-light-highcontrast]))) {
+        ${nextcloudPalette.dark}
+      }
+    }
+    :root:has(> body:is([data-theme-dark], [data-theme-dark-highcontrast])) {
+      ${nextcloudPalette.dark}
+    }
+    :root body,
+    :root body[data-themes] {
+      --color-main-background: var(--brand-surface);
+      --color-background-hover: var(--brand-hover);
+      --color-background-dark: var(--brand-sunken);
+      --color-background-plain: var(--brand-canvas);
+      --color-background-plain-text: var(--brand-text);
+      --color-main-text: var(--brand-text);
+      --color-text-maxcontrast: var(--brand-muted);
+      --color-border: var(--brand-divider);
+      --color-border-dark: var(--brand-outline);
+      --color-primary-element: var(--brand-accent);
+      --color-primary-element-hover: var(--brand-accent-hover);
+      --color-primary-element-text: var(--brand-canvas);
+      --color-success: var(--brand-success);
+      --color-warning: var(--brand-warning);
+      --color-error: var(--brand-danger);
+      font-family: var(--brand-font-family);
     }
     /* END VALHALLISHE TYPOGRAPHY */
     CSS

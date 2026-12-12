@@ -9,4 +9,4 @@ sub_filter '2026-09-27a' 'BRAND_VERSION';
 sub_filter '/assets/' '/_infra/build/BRAND_VERSION/assets/';
 sub_filter '{id:`ihasmail`,name:`ihasmail`}' '{id:`ihasmail`,name:`ihasmail`},{id:`valhallishe`,name:@brandName@}';
 sub_filter 'ihasmail:{light:`linear-gradient' 'valhallishe:{light:`var(--valhallishe-preview-light)`,dark:`var(--valhallishe-preview-dark)`},ihasmail:{light:`linear-gradient';
-sub_filter 'var D={theme:`ihasmail`,palette:`ihasmail`,mode:`dark`' 'var D={theme:`ihasmail`,palette:`valhallishe`,mode:`dark`';
+sub_filter 'var D={theme:`ihasmail`,palette:`ihasmail`,mode:`dark`' 'var D={theme:`ihasmail`,palette:`valhallishe`,mode:`system`';

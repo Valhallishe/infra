@@ -30,12 +30,25 @@ let
   ) (environment // { ROCKET_PORT = "80"; }));
   image = lib.escapeShellArg instance.image;
   typography = import ../../branding/_typography.nix { inherit pkgs brand; };
+  palette = import ../../branding/_palette-css.nix { inherit lib brand; };
   stylesheet = pkgs.writeText "vaultwarden-typography.scss.hbs" ''
     ${typography.face "/inter-valhallishe.woff2"}
     :root {
       ${typography.variables}
-      --font-family-sans: var(--brand-font-family);
+      ${palette.light}
+      --color-background: ${palette.rgb false "surface"};
+      --color-background-alt: ${palette.rgb false "canvas"};
+      --color-text-main: ${palette.rgb false "text"};
+      --color-text-muted: ${palette.rgb false "muted"};
     }
+    :root.theme_dark {
+      ${palette.dark}
+      --color-background: ${palette.rgb true "surface"};
+      --color-background-alt: ${palette.rgb true "canvas"};
+      --color-text-main: ${palette.rgb true "text"};
+      --color-text-muted: ${palette.rgb true "muted"};
+    }
+    ${builtins.readFile ./theme.css}
     :root body,
     :root .tw-font-sans {
       ${typography.body}

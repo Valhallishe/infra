@@ -1,29 +1,12 @@
 /* VALHALLISHE · authentik 2026.2.1 */
 :root {
-    --brand-canvas: #@light-base00@;
-    --brand-surface: #@light-base07@;
-    --brand-divider: #@light-base02@;
-    --brand-control-border: #@light-base03@;
-    --brand-muted: #@light-base04@;
-    --brand-text: #@light-base05@;
-    --brand-danger: #@light-base08@;
-    --brand-accent: #@light-base0D@;
-    --brand-accent-hover: #@light-base09@;
+    --brand-control-border: var(--brand-outline);
     --brand-on-accent: var(--brand-surface);
     --brand-logo-filter: brightness(0.61) saturate(1.3);
     --brand-control-radius: 0.625rem;
 }
 
 :root[data-theme="dark"] {
-    --brand-canvas: #@base00@;
-    --brand-surface: #@base01@;
-    --brand-divider: #@base02@;
-    --brand-control-border: #@base03@;
-    --brand-muted: #@base04@;
-    --brand-text: #@base05@;
-    --brand-danger: #@base08@;
-    --brand-accent-hover: #@base09@;
-    --brand-accent: #@base0D@;
     --brand-on-accent: var(--brand-canvas);
     --brand-logo-filter: none;
 }

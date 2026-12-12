@@ -1,0 +1,33 @@
+:root:root {
+  --background: var(--brand-canvas);
+  --foreground: var(--brand-text);
+  --card: var(--brand-surface);
+  --card-foreground: var(--brand-text);
+  --popover: var(--brand-surface);
+  --popover-foreground: var(--brand-text);
+  --primary: var(--brand-accent);
+  --primary-foreground: var(--brand-canvas);
+  --secondary: var(--brand-sunken);
+  --secondary-foreground: var(--brand-text);
+  --muted: var(--brand-sunken);
+  --muted-foreground: var(--brand-muted);
+  --accent: var(--brand-hover);
+  --accent-foreground: var(--brand-text);
+  --destructive: var(--brand-danger);
+  --border: var(--brand-divider);
+  --input: var(--brand-outline);
+  --ring: var(--brand-accent);
+  --sidebar: var(--brand-surface);
+  --sidebar-foreground: var(--brand-text);
+  --sidebar-primary: var(--brand-accent);
+  --sidebar-primary-foreground: var(--brand-canvas);
+  --sidebar-accent: var(--brand-hover);
+  --sidebar-accent-foreground: var(--brand-text);
+  --sidebar-border: var(--brand-divider);
+  --sidebar-ring: var(--brand-accent);
+}
+
+:root body {
+  background-color: var(--brand-canvas);
+  color: var(--brand-text);
+}

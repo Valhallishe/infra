@@ -1,0 +1,27 @@
+:root:root {
+  --font-sans: var(--brand-font-family);
+  --font-family-sans: var(--brand-font-family);
+  --color-bg-primary: var(--brand-surface);
+  --color-bg-secondary: var(--brand-sunken);
+  --color-bg-tertiary: var(--brand-canvas);
+  --color-bg-quaternary: var(--brand-hover);
+  --color-bg-inactive: var(--brand-sunken);
+  --color-bg-hover: var(--brand-hover);
+  --color-fg-body: var(--brand-text);
+  --color-fg-heading: var(--brand-strong);
+  --color-fg-body-subtle: var(--brand-muted);
+  --color-border-light: var(--brand-divider);
+  --color-border-base: var(--brand-outline);
+  --color-border-focus: var(--brand-accent);
+  --color-bg-brand: var(--brand-accent);
+  --color-bg-brand-soft: color-mix(in srgb, var(--brand-accent) 12%, var(--brand-surface));
+  --color-bg-brand-medium: color-mix(in srgb, var(--brand-accent) 30%, var(--brand-surface));
+  --color-bg-brand-strong: var(--brand-accent-hover);
+  --color-fg-brand: var(--brand-accent);
+  --color-fg-brand-strong: var(--brand-accent-hover);
+  --color-fg-contrast: var(--brand-canvas);
+  --color-border-brand: var(--brand-accent);
+  --color-fg-success: var(--brand-success);
+  --color-fg-warning: var(--brand-warning);
+  --color-fg-danger: var(--brand-danger);
+}

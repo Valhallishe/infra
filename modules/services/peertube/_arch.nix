@@ -15,8 +15,9 @@
 let
   inherit (pkgs) lib;
   type = import ../../branding/_typography.nix { inherit pkgs brand; };
+  palette = import ../../branding/_palette-css.nix { inherit lib brand; };
   pluginName = "valhallishe-publish";
-  pluginVersion = "1.1.0";
+  pluginVersion = "1.2.0";
   files = storage.files.location;
   mounts = import ../../../lib/storage-mounts.nix { inherit lib; } [ storage.files ];
   apiUrl = "http://127.0.0.1/api/v1";
@@ -66,7 +67,9 @@ let
       ${type.face "/plugins/${pluginName}/${pluginVersion}/static/fonts/inter.woff2"}
       :root {
         ${type.variables}
+        ${palette.adaptive}
       }
+      ${builtins.readFile ./theme.css}
       #custom-css {
         ${type.body}
       }

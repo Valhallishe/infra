@@ -1,0 +1,37 @@
+:root {
+  color-scheme: light dark;
+  --bg: var(--brand-canvas);
+  --card: var(--brand-surface);
+  --border: var(--brand-divider);
+  --text: var(--brand-text);
+  --muted: var(--brand-muted);
+  --accent: var(--brand-accent);
+  --accent-fg: var(--brand-canvas);
+  --info: var(--brand-info);
+  --success: var(--brand-success);
+  --input-bg: var(--brand-surface);
+  --brand-ink: var(--brand-accent);
+  --danger: var(--brand-danger);
+}
+
+:root h1 {
+  font-size: var(--brand-size-heading);
+  font-weight: var(--brand-weight-semibold);
+  line-height: var(--brand-leading-heading);
+}
+
+:root :is(.field label, .sub, .alert) {
+  font-size: var(--brand-size-caption);
+}
+
+:root .field label {
+  font-weight: var(--brand-weight-medium);
+}
+
+:root .alert {
+  color: var(--brand-danger);
+}
+
+:root .alert.success {
+  color: var(--brand-success);
+}

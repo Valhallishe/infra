@@ -39,6 +39,7 @@ let
     (builtins.readFile brand.wordmark));
   symbol = color: pkgs.writeText "opencloud-symbol.svg" (lib.replaceStrings [ "#ffab65" ] [ color ] (builtins.readFile brand.symbol));
   type = import ../../branding/_typography.nix { inherit pkgs brand; };
+  palette = import ../../branding/_palette-css.nix { inherit lib brand; };
   fontUrl = "/themes/opencloud/assets/inter.woff2";
   defaultTheme = builtins.fromJSON (builtins.readFile ./theme.json);
   themed = defaultTheme // {
@@ -55,16 +56,57 @@ let
             fontSource = fontUrl;
           };
         };
-        themes = map (t: let c = if t.isDark then brand.dark else brand.light; in t // {
+        themes = map (t: let
+          c = if t.isDark then brand.dark else brand.light;
+          inverse = if t.isDark then brand.light else brand.dark;
+          surface = if t.isDark then c.base01 else c.base07;
+          roles = {
+            primary = c.base0D;
+            onPrimary = c.base00;
+            primaryContainer = c.base01;
+            onPrimaryContainer = c.base0D;
+            secondary = c.base04;
+            onSecondary = c.base00;
+            secondaryContainer = c.base02;
+            onSecondaryContainer = c.base05;
+            tertiary = c.base0E;
+            onTertiary = c.base00;
+            tertiaryContainer = c.base01;
+            onTertiaryContainer = c.base0E;
+            error = c.base08;
+            onError = c.base00;
+            errorContainer = c.base01;
+            onErrorContainer = c.base08;
+            background = c.base00;
+            onBackground = c.base05;
+            inherit surface;
+            onSurface = c.base05;
+            surfaceVariant = c.base01;
+            onSurfaceVariant = c.base04;
+            outline = c.base03;
+            outlineVariant = c.base02;
+            inverseSurface = inverse.base00;
+            inverseOnSurface = inverse.base05;
+            inversePrimary = inverse.base0D;
+            primaryFixed = brand.dark.base0D;
+            onPrimaryFixed = brand.dark.base00;
+            secondaryFixed = brand.dark.base04;
+            onSecondaryFixed = brand.dark.base00;
+            tertiaryFixed = brand.dark.base0E;
+            onTertiaryFixed = brand.dark.base00;
+            surfaceDim = c.base01;
+            surfaceBright = surface;
+            surfaceContainerLowest = surface;
+            surfaceContainerLow = c.base00;
+            surfaceContainer = c.base01;
+            surfaceContainerHigh = c.base02;
+            surfaceContainerHighest = c.base02;
+          };
+        in t // {
           logo = if t.isDark then "themes/opencloud/assets/valhallishe-logo.svg" else "themes/opencloud/assets/valhallishe-logo-light.svg";
           logoMobile = if t.isDark then "themes/opencloud/assets/valhallishe-symbol.svg" else "themes/opencloud/assets/valhallishe-symbol-light.svg";
           designTokens = t.designTokens // {
-            roles = t.designTokens.roles // {
-              primary = "#${c.base0D}";
-              onPrimary = "#${c.base00}";
-              background = "#${c.base00}";
-              onBackground = "#${c.base05}";
-            };
+            roles = t.designTokens.roles // lib.mapAttrs (_: color: "#${color}") roles;
           };
         }) defaultTheme.clients.web.themes;
       };
@@ -126,7 +168,8 @@ let
     mkdir -p "$out"
     cp ${pkgs.replaceVars ./welcome.html {
       issuer = "${ssoUrl}/application/o/opencloud/";
-      inherit (brand.dark) base00 base04 base05 base0D;
+      lightPalette = palette.light;
+      darkPalette = palette.dark;
       fontFace = type.face fontUrl;
       typography = type.variables;
       bodyType = type.body;
