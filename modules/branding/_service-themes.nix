@@ -20,6 +20,10 @@ let
     brand = nextcloudProfile;
   };
   nextcloudPalette = import ./_palette-css.nix { inherit lib; brand = nextcloudProfile; };
+  nextcloudCustomCss = pkgs.fetchurl {
+    url = "https://github.com/nextcloud-releases/theming_customcss/releases/download/v1.22.0/theming_customcss-v1.22.0.tar.gz";
+    hash = "sha256-CUE7rV1yVIzRH8mogwGxuMB2Che3vRPbadTz0o3tgTE=";
+  };
   authentik = import ../services/authentik/_branding.nix {
     inherit pkgs;
     brand = authentikProfile;
@@ -223,7 +227,21 @@ pkgs.linkFarm "service-themes" {
       docker exec -u www-data nextcloud-aio-nextcloud php occ "$@"
     }
 
-    occ app:enable theming_customcss || occ app:install theming_customcss
+    if ! docker exec -u www-data nextcloud-aio-nextcloud test -f /var/www/html/custom_apps/theming_customcss/appinfo/info.xml; then
+      base64 -d <<'APP' | docker exec -i -u www-data nextcloud-aio-nextcloud sh -ec '
+        cd /var/www/html/custom_apps
+        staging=$(mktemp -d .theming-customcss.XXXXXXXX)
+        trap "rm -rf -- $staging" EXIT
+        tar -xzf - -C "$staging"
+        mv -T -- "$staging/theming_customcss" theming_customcss
+      '
+    SCRIPT
+    base64 ${nextcloudCustomCss} >> "$out"
+    cat >> "$out" <<'SCRIPT'
+    APP
+      occ integrity:check-app theming_customcss
+    fi
+    occ app:enable theming_customcss
     existing=$(occ config:app:get theming_customcss customcss --default-value="")
     css=$(printf '%s\n' "$existing" | sed '/^\/\* BEGIN VALHALLISHE TYPOGRAPHY \*\/$/,/^\/\* END VALHALLISHE TYPOGRAPHY \*\/$/d')
 
