@@ -15,5 +15,9 @@ delib.host {
     nixpkgs.hostPlatform = "x86_64-linux";
     system.stateVersion = "26.05";
     networking.hostName = "halo";
+    infra.awg.peers = [
+      "archserver"
+      "gator"
+    ];
   };
 }
