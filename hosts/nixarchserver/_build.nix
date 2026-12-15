@@ -198,6 +198,7 @@ let
     inherit (topology) network;
     node = topology.nodes.${host.node};
     peer = topology.nodes.${host.services.awg.peer};
+    routedNodes = builtins.attrValues (lib.filterAttrs (name: _: name != host.node) topology.nodes);
   };
   cominUnit = import ../../modules/services/comin/_arch.nix {
     inherit pkgs comin;

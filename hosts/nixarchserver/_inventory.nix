@@ -27,6 +27,7 @@ let
 in
 {
   infra.nodes.archserver.hostId = 2;
+  infra.nodes.archserver.mesh.parent = "halo";
 
   infra.hosts.nixarchserver = {
     node = "archserver";

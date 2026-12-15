@@ -85,6 +85,16 @@ let
     { config, name, ... }: {
       options = {
         hostId = lib.mkOption { type = lib.types.ints.positive; };
+        mesh.role = lib.mkOption {
+          type = lib.types.enum [ "client-only" "client-server" ];
+          default = "client-only";
+          description = "Whether this node participates in routed server mesh links.";
+        };
+        mesh.parent = lib.mkOption {
+          type = lib.types.nullOr lib.types.str;
+          default = null;
+          description = "Mesh server carrying this client-only node.";
+        };
         ip = lib.mkOption {
           type = lib.types.str;
           default = ipv4.address infraConfig.infra.network.subnet config.hostId;

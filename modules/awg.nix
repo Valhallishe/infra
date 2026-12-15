@@ -18,6 +18,12 @@ delib.module {
       peers = lib.genAttrs cfg.peers (name: infra.nodes.${name});
       interface = network.interface;
       secretName = name: "awg-peer-${name}";
+      routedPrefixes = peer:
+        if node.mesh.role == "client-only" && node.mesh.parent != null then
+          lib.concatMap (remote: [ "${remote.ip}/32" remote.serviceSubnet ])
+            (builtins.attrValues (lib.filterAttrs (name: _: name != cfg.node) infra.nodes))
+        else
+          [ "${peer.ip}/32" peer.serviceSubnet ];
       peerSetup = name: peer: ''
         ${pkgs.amneziawg-tools}/bin/awg set ${lib.escapeShellArg interface} peer "$(cat ${
           lib.escapeShellArg config.age.secrets.${secretName name}.path
@@ -32,7 +38,7 @@ delib.module {
     {
       options.infra.awg = {
         enable = lib.mkEnableOption "infrastructure AWG overlay" // {
-          default = link != null;
+          default = link != null || node.mesh.parent != null;
         };
         node = lib.mkOption {
           type = lib.types.str;
@@ -41,7 +47,11 @@ delib.module {
         peers = lib.mkOption {
           type = lib.types.listOf lib.types.str;
           default =
-            if link != null then
+            if node.mesh.role == "client-server" then
+              builtins.attrNames (lib.filterAttrs (_: other: other.mesh.role == "client-only" && other.mesh.parent == cfg.node) infra.nodes)
+            else if node.mesh.parent != null then
+              [ node.mesh.parent ]
+            else if link != null then
               [ link.peer ]
             else
               lib.filter (name: name != cfg.node) (builtins.attrNames infra.nodes);
@@ -51,6 +61,10 @@ delib.module {
 
       config = lib.mkIf cfg.enable {
         assertions = [
+          {
+            assertion = node.mesh.parent == null || (builtins.hasAttr node.mesh.parent infra.nodes && infra.nodes.${node.mesh.parent}.mesh.role == "client-server");
+            message = "A client-only node's mesh parent must be an existing client-server node.";
+          }
           {
             assertion = !(builtins.elem cfg.node cfg.peers);
             message = "AWG node cannot peer with itself.";
@@ -97,8 +111,8 @@ delib.module {
           script = ''
             ip address replace ${lib.escapeShellArg "${node.serviceHostIp}/32"} dev ${lib.escapeShellArg interface}
             ${lib.concatStringsSep "\n" (lib.mapAttrsToList (name: peer: ''
-              awg set ${lib.escapeShellArg interface} peer "$(cat ${lib.escapeShellArg config.age.secrets.${secretName name}.path})" allowed-ips ${lib.escapeShellArg "${peer.ip}/32,${peer.serviceSubnet}"}
-              ip route replace ${lib.escapeShellArg peer.serviceSubnet} dev ${lib.escapeShellArg interface}
+              awg set ${lib.escapeShellArg interface} peer "$(cat ${lib.escapeShellArg config.age.secrets.${secretName name}.path})" allowed-ips ${lib.escapeShellArg (lib.concatStringsSep "," (routedPrefixes peer))}
+              ${lib.concatMapStringsSep "\n" (prefix: "ip route replace ${lib.escapeShellArg prefix} dev ${lib.escapeShellArg interface}") (routedPrefixes peer)}
             '') peers)}
           '';
         };

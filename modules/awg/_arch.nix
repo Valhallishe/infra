@@ -4,9 +4,11 @@
   network,
   node,
   peer,
+  routedNodes ? [ peer ],
 }:
 let
   inherit (pkgs) lib;
+  routedPrefixes = lib.concatMap (remote: [ "${remote.ip}/32" remote.serviceSubnet ]) routedNodes;
   # Keep the legacy ordering so the first-switch preflight can compare files.
   legacyOrder = [
     "Jc"
@@ -67,8 +69,8 @@ in
       set -euo pipefail
       /usr/bin/ip address replace ${node.serviceHostIp}/32 dev ${network.interface}
       public=$(${decrypt peer.awg.publicKey})
-      /usr/bin/awg set ${network.interface} peer "$public" allowed-ips ${peer.ip}/32,${peer.serviceSubnet}
-      /usr/bin/ip route replace ${peer.serviceSubnet} dev ${network.interface}
+      /usr/bin/awg set ${network.interface} peer "$public" allowed-ips ${lib.concatStringsSep "," routedPrefixes}
+      ${lib.concatMapStringsSep "\n" (prefix: "/usr/bin/ip route replace ${prefix} dev ${network.interface}") routedPrefixes}
     ''}
 
     [Install]

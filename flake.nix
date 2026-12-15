@@ -71,6 +71,7 @@
           };
         };
       packages.x86_64-linux.nixarchserver = nixarchserver;
+      packages.x86_64-linux.pl1-mesh = import ./hosts/pl1/_build.nix { inherit pkgs topology; };
       packages.x86_64-linux.bootstrap-secrets = pkgs.writeShellApplication {
         name = "bootstrap-secrets";
         runtimeInputs = with pkgs; [
@@ -101,6 +102,7 @@
         inherit nixarchserver;
         vps = self.nixosConfigurations.vps.config.system.build.toplevel;
         halo = self.nixosConfigurations.halo.config.system.build.toplevel;
+        gator = self.nixosConfigurations.gator.config.system.build.toplevel;
       };
     };
 }
