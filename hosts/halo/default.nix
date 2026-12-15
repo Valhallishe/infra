@@ -18,7 +18,6 @@ delib.host {
     infra.awg.peers = [
       "archserver"
       "gator"
-      "valcheck"
     ];
   };
 }
