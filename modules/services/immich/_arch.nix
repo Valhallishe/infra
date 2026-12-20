@@ -4,6 +4,7 @@ let
   inherit (instance) storage;
   runtime = "/run/nixarchserver-immich";
   home = builtins.dirOf storage.database.location;
+  serverCache = lib.escapeShellArg "${home}/server-cache";
   mounts = import ../../../lib/storage-mounts.nix { inherit lib; } [ storage.library storage.database ];
   typographyProxy = import ../../branding/_web-proxy.nix {
     inherit pkgs brand;
@@ -11,9 +12,9 @@ let
     themeCss = ./theme.css;
   };
   images = {
-    # Immich v3.4.3
-    server = "ghcr.io/immich-app/immich-server@sha256:28d427a66d98fd2812211fb596639eab213d3450472b458601cf8de8d2e81440";
-    machineLearning = "ghcr.io/immich-app/immich-machine-learning@sha256:a8a8c972335745250e80b45d4bbaa5f011c3d66f17729f4ecb0ce9147d07525d";
+    # Immich v4.0.0
+    server = "ghcr.io/immich-app/immich-server@sha256:88829492f94adbfd74200408039fb0be870ebeff1c374976a55a8bfdc7f90ed0";
+    machineLearning = "ghcr.io/immich-app/immich-machine-learning@sha256:bf48002b2d1a0e0a63fd4c9d9f43e554fc92c3f488bcf11952f3efe33fb5ca87";
     redis = "docker.io/valkey/valkey@sha256:facc1d2c3462975c34e10fccb167bfa92b0e0dbd992fc282c29a61c3243afb11";
     database = "ghcr.io/immich-app/postgres@sha256:32324a2f41df5de9efe1af166b7008c3f55646f8d0e00d9550c16c9822366b4a";
   };
@@ -45,6 +46,7 @@ let
   prepareRuntime = pkgs.writeShellScript "immich-prepare-runtime" ''
     set -euo pipefail
     ${oci.setup}
+    /usr/bin/install -d -m0700 -o ${oci.account} -g ${oci.account} ${serverCache}
     ${prepare} ${runtime}
     /usr/bin/chown ${oci.account}:${oci.account} ${runtime}/immich.env
   '';
@@ -83,6 +85,7 @@ let
       --env-file ${runtime}/immich.env --env IMMICH_PORT=2283 --env IMMICH_HOST=127.0.0.1 \
       --env DB_HOSTNAME=127.0.0.1 --env REDIS_HOSTNAME=127.0.0.1 \
       --volume ${lib.escapeShellArg "${storage.library.location}:/data"} \
+      --volume ${serverCache}:/cache \
       --volume /etc/localtime:/etc/localtime:ro \
       ${images.server}
     podman run "''${common[@]}" --name immich_typography --user 1000:1000 \
