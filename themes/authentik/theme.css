@@ -54,7 +54,7 @@ ak-flow-executor::part(main) {
     isolation: isolate;
 }
 
-ak-flow-executor[slug="default-authentication-flow"]::part(main) {
+ak-flow-executor:is([slug="default-authentication-flow"], [slug="valhallishe-recovery-reset"])::part(main) {
     --login-body-start: var(--login-spacing);
 }
 
@@ -102,7 +102,7 @@ ak-flow-executor::part(branding) {
 }
 
 .pf-c-login__main-header .pf-c-title,
-ak-flow-executor[slug="default-authentication-flow"]::part(branding)::after {
+ak-flow-executor:is([slug="default-authentication-flow"], [slug="valhallishe-recovery-reset"])::part(branding)::after {
     color: var(--brand-text);
     font-family: var(--brand-font-family);
     font-size: 1.25rem;
@@ -313,25 +313,32 @@ ak-flow-executor::part(locale-select-select):focus-visible {
 }
 
 /* A short localized heading leaves the browser title and the wordmark to the brand. */
-ak-flow-executor[slug="default-authentication-flow"]::part(branding)::after {
-    content: var(--login-heading, "Sign in");
+ak-flow-executor:is([slug="default-authentication-flow"], [slug="valhallishe-recovery-reset"])::part(branding)::after {
     padding: var(--login-section-spacing) var(--login-gutter) 0;
     text-align: center;
 }
 
-:root:lang(cs) { --login-heading: "Přihlášení"; }
-:root:lang(de) { --login-heading: "Anmelden"; }
-:root:lang(es) { --login-heading: "Iniciar sesión"; }
-:root:lang(fi) { --login-heading: "Kirjaudu sisään"; }
-:root:lang(fr) { --login-heading: "Connexion"; }
-:root:lang(it) { --login-heading: "Accedi"; }
-:root:lang(ja) { --login-heading: "ログイン"; }
-:root:lang(ko) { --login-heading: "로그인"; }
-:root:lang(nl) { --login-heading: "Inloggen"; }
-:root:lang(pl) { --login-heading: "Zaloguj się"; }
-:root:lang(pt) { --login-heading: "Iniciar sessão"; }
-:root:lang(pt-BR) { --login-heading: "Entrar"; }
-:root:lang(ru) { --login-heading: "Вход"; }
-:root:lang(tr) { --login-heading: "Giriş yap"; }
-:root:lang(zh) { --login-heading: "登录"; }
-:root:lang(zh-Hant) { --login-heading: "登入"; }
+ak-flow-executor[slug="default-authentication-flow"]::part(branding)::after {
+    content: var(--login-heading, "Sign in");
+}
+
+ak-flow-executor[slug="valhallishe-recovery-reset"]::part(branding)::after {
+    content: var(--recovery-heading, "Password recovery");
+}
+
+:root:lang(cs) { --login-heading: "Přihlášení"; --recovery-heading: "Obnovení hesla"; }
+:root:lang(de) { --login-heading: "Anmelden"; --recovery-heading: "Passwort zurücksetzen"; }
+:root:lang(es) { --login-heading: "Iniciar sesión"; --recovery-heading: "Recuperación de contraseña"; }
+:root:lang(fi) { --login-heading: "Kirjaudu sisään"; --recovery-heading: "Salasanan palautus"; }
+:root:lang(fr) { --login-heading: "Connexion"; --recovery-heading: "Réinitialisation du mot de passe"; }
+:root:lang(it) { --login-heading: "Accedi"; --recovery-heading: "Recupero password"; }
+:root:lang(ja) { --login-heading: "ログイン"; --recovery-heading: "パスワードの再設定"; }
+:root:lang(ko) { --login-heading: "로그인"; --recovery-heading: "비밀번호 재설정"; }
+:root:lang(nl) { --login-heading: "Inloggen"; --recovery-heading: "Wachtwoord herstellen"; }
+:root:lang(pl) { --login-heading: "Zaloguj się"; --recovery-heading: "Odzyskiwanie hasła"; }
+:root:lang(pt) { --login-heading: "Iniciar sessão"; --recovery-heading: "Recuperação de palavra-passe"; }
+:root:lang(pt-BR) { --login-heading: "Entrar"; --recovery-heading: "Recuperação de senha"; }
+:root:lang(ru) { --login-heading: "Вход"; --recovery-heading: "Восстановление пароля"; }
+:root:lang(tr) { --login-heading: "Giriş yap"; --recovery-heading: "Parola kurtarma"; }
+:root:lang(zh) { --login-heading: "登录"; --recovery-heading: "重置密码"; }
+:root:lang(zh-Hant) { --login-heading: "登入"; --recovery-heading: "重設密碼"; }

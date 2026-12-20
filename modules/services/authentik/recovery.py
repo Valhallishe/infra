@@ -146,11 +146,11 @@ return True
 '''
 
 
-def flow(slug, title, designation, authentication):
+def flow(slug, name, designation, authentication, *, title=None):
     return Flow.objects.update_or_create(
         slug=slug,
         defaults={
-            "name": title, "title": title, "designation": designation,
+            "name": name, "title": name if title is None else title, "designation": designation,
             "authentication": authentication,
         },
     )[0]
@@ -191,7 +191,7 @@ def apply():
     brand = Brand.objects.select_for_update().get(default=True)
     login = brand.flow_authentication or Flow.objects.get(slug="default-authentication-flow")
     profile = flow(f"{PREFIX}-profile", "Настройки профиля", "stage_configuration", "require_authenticated")
-    reset = flow(f"{PREFIX}-reset", "Восстановление пароля", "recovery", "require_unauthenticated")
+    reset = flow(f"{PREFIX}-reset", "Восстановление пароля", "recovery", "require_unauthenticated", title="")
 
     original = PromptStage.objects.get(name="default-user-settings")
     address, _ = Prompt.objects.update_or_create(
