@@ -17,6 +17,12 @@ let
   relay = pkgs.runCommand "inbuxa-relay" { } ''
     install -Dm755 ${binary} $out/bin/inbuxa-relay
   '';
+  # The relay validates DNSSEC locally and needs complete DNSSEC responses.
+  # Use recursive resolvers directly instead of systemd-resolved's stub.
+  resolver = pkgs.writeText "inbuxa-relay-resolv.conf" ''
+    nameserver 8.8.8.8
+    nameserver 9.9.9.9
+  '';
 in
 {
   config = lib.mkIf (relayConfig != null) {
@@ -59,6 +65,7 @@ in
         CapabilityBoundingSet = "CAP_NET_BIND_SERVICE";
         NoNewPrivileges = true;
         ProtectSystem = "strict";
+        BindReadOnlyPaths = [ "${resolver}:/etc/resolv.conf" ];
         ProtectHome = true;
         PrivateTmp = true;
         PrivateDevices = true;
