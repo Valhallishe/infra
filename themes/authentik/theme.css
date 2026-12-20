@@ -1,23 +1,25 @@
 /* VALHALLISHE · authentik 2026.2.1 */
 :root {
-    --brand-control-border: var(--brand-outline);
+    --brand-control-background: color-mix(in srgb, var(--brand-sunken) 65%, var(--brand-surface));
+    --brand-control-border: transparent;
     --brand-on-accent: var(--brand-surface);
     --brand-logo-filter: brightness(0.61) saturate(1.3);
-    --brand-control-radius: 0.625rem;
+    --brand-control-radius: 0.5rem;
 }
 
 :root[data-theme="dark"] {
+    --brand-control-background: var(--brand-hover);
     --brand-on-accent: var(--brand-canvas);
     --brand-logo-filter: none;
 }
 
 ak-flow-executor.pf-c-login {
-    --ak-c-login--MaxWidth: 26rem;
+    --ak-c-login--MaxWidth: 24rem;
     --ak-c-login__main-ColumnWidth: min(var(--ak-c-login--MaxWidth), calc(100% - 2rem));
-    --login-gutter: clamp(1.25rem, 5vw, 2rem);
+    --login-gutter: clamp(1.25rem, 5.5vw, 1.75rem);
     --login-spacing: 1.25rem;
-    --login-section-spacing: 1.5rem;
-    --login-radius: 1rem;
+    --login-section-spacing: 1.75rem;
+    --login-radius: 2rem;
     --login-logo-height: 1.75rem;
     --pf-c-login__main-footer--PaddingBottom: 0;
     font-family: var(--brand-font-family);
@@ -25,18 +27,20 @@ ak-flow-executor.pf-c-login {
 }
 
 ak-flow-executor.pf-c-login[data-layout="stacked"] {
+    --login-page-gutter: clamp(2rem, 8dvh, 4rem);
     background-color: var(--brand-canvas);
     --ak-c-login--BackgroundColorOverlay: transparent;
     grid-template-rows:
-        [header] minmax(4.5rem, 1fr)
+        [header] minmax(var(--login-page-gutter), 1fr)
         [main] auto
-        [footer] minmax(3.5rem, 1fr);
+        [footer] minmax(var(--login-page-gutter), 1fr);
 }
 
 ak-flow-executor.pf-c-login[data-layout="stacked"]::after { display: none; }
 
 ak-flow-executor::part(main) {
     --ak-c-login__main--BoxShadow: none;
+    --login-card-offset: calc(var(--login-logo-height) + var(--login-spacing));
     --login-action-offset: 0;
     --pf-global--link--Color: var(--brand-accent);
     --pf-global--link--Color--hover: var(--brand-accent-hover);
@@ -50,16 +54,28 @@ ak-flow-executor::part(main) {
     isolation: isolate;
 }
 
+ak-flow-executor[slug="default-authentication-flow"]::part(main) {
+    --login-body-start: var(--login-spacing);
+}
+
 /* Start the card below the wordmark, leaving the page background behind it. */
 ak-flow-executor::part(main)::before {
     content: "";
     position: absolute;
-    inset: calc(var(--login-logo-height) + var(--login-spacing)) 0 0;
+    inset: var(--login-card-offset) 0 0;
     z-index: -1;
     background: var(--brand-surface);
-    border: 1px solid var(--brand-divider);
+    border: 1px solid color-mix(in srgb, var(--brand-divider) 35%, transparent);
     border-radius: var(--login-radius);
-    box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 6%);
+    box-shadow: 0 0.5rem 2rem rgb(0 0 0 / 8%);
+}
+
+ak-flow-executor::part(loading-overlay) {
+    --ak-loading-overlay--BackgroundColor: color-mix(in srgb, var(--brand-surface) 55%, transparent);
+    inset-block-start: var(--login-card-offset);
+    border-radius: var(--login-radius);
+    /* Keep focused PatternFly inputs below the loading layer. */
+    z-index: var(--pf-global--ZIndex--md, 200);
 }
 
 ak-flow-executor::part(branding) {
@@ -82,14 +98,14 @@ ak-flow-executor::part(branding) {
 
 .pf-c-login__main-header:not(.pf-c-brand) {
     padding: var(--login-section-spacing, 1.5rem) var(--login-gutter, 2rem) 0;
-    text-align: start;
+    text-align: center;
 }
 
 .pf-c-login__main-header .pf-c-title,
 ak-flow-executor[slug="default-authentication-flow"]::part(branding)::after {
     color: var(--brand-text);
     font-family: var(--brand-font-family);
-    font-size: var(--brand-size-heading);
+    font-size: 1.25rem;
     font-weight: var(--brand-weight-semibold);
     line-height: var(--brand-leading-heading);
     letter-spacing: -0.02em;
@@ -98,28 +114,35 @@ ak-flow-executor[slug="default-authentication-flow"]::part(branding)::after {
 }
 
 .pf-c-login__main-body {
-    padding: var(--login-section-spacing, 1.5rem) var(--login-gutter, 2rem) var(--login-gutter, 2rem);
+    padding-block: var(--login-body-start, var(--login-section-spacing, 1.5rem)) var(--login-section-spacing, 1.5rem);
+    padding-inline: var(--login-gutter, 2rem);
+}
+
+.pf-c-login__main-header + .pf-c-login__main-body {
+    padding-block-start: var(--login-spacing, 1rem);
 }
 
 .pf-c-login__main-body:has(+ .pf-c-login__main-footer) {
-    padding-block-end: var(--login-section-spacing, 1.5rem);
+    padding-block-end: 0.75rem;
 }
 
 .pf-c-login__main-footer {
     margin-block: 0;
     margin-inline: var(--login-gutter, 2rem);
-    padding: var(--login-spacing, 1.25rem) 0 var(--login-section-spacing, 1.5rem);
-    border-block-start: 1px solid var(--brand-divider);
+    padding: var(--login-spacing, 1rem) 0 var(--login-section-spacing, 1.5rem);
+    row-gap: var(--login-spacing, 1rem);
 }
 
 .pf-c-login__main-footer-band {
+    --pf-c-login__main-footer-band-item--PaddingTop: 0;
     min-inline-size: 0;
     padding: 0;
     background: transparent;
     color: var(--brand-muted);
     font-size: var(--brand-size-small);
     line-height: 1.5;
-    text-align: start;
+    text-align: center;
+    overflow-wrap: anywhere;
 }
 
 .pf-c-login__main-footer-band a {
@@ -133,8 +156,7 @@ ak-flow-executor[slug="default-authentication-flow"]::part(branding)::after {
     text-decoration: underline;
 }
 
-.pf-c-login__main-footer-band .pf-c-login__main-footer-band-item { padding-block: 0; }
-.pf-c-login__main-footer-band-item + .pf-c-login__main-footer-band-item { margin-block-start: 0.625rem; }
+.pf-c-login__main-footer-band-item + .pf-c-login__main-footer-band-item { margin-block-start: 0.5rem; }
 
 ak-flow-executor::part(footer) {
     color: var(--brand-muted);
@@ -155,7 +177,10 @@ ak-flow-executor::part(locale-select) {
     --pf-c-form__group--m-action--MarginTop: var(--login-action-offset, var(--pf-global--spacer--xl));
 }
 
+.pf-c-form > ak-form-static { margin-block-start: 0; }
+
 .pf-c-form__label-text {
+    font-size: var(--brand-size-small);
     font-weight: var(--login-label-weight, var(--pf-c-form__label-text--FontWeight));
     line-height: var(--brand-leading-body);
 }
@@ -167,13 +192,26 @@ ak-flow-executor::part(locale-select) {
 
 .pf-c-form-control {
     border-radius: var(--brand-control-radius);
-    min-block-size: 3.25rem;
+    min-block-size: 2.75rem;
     padding-inline-start: 0.875rem;
+}
+
+/* Bitwarden centers its inline button within the first 40px of a tall field. */
+input.pf-c-form-control:is([name="uidField"], [autocomplete="current-password"]) {
+    min-block-size: 2.5rem;
+
+    @media (pointer: coarse) {
+        min-block-size: 2.75rem;
+    }
+}
+
+.pf-c-input-group input[autocomplete="current-password"]:not([aria-invalid="true"], .pf-m-caps-lock, .pf-m-success, .pf-m-warning) {
+    padding-inline: 0.875rem;
 }
 
 .pf-c-form-control:not(:disabled, [readonly], .pf-m-success, .pf-m-warning) {
     --pf-c-form-control--invalid--BorderBottomColor: var(--brand-danger);
-    background-color: var(--brand-surface);
+    background-color: var(--brand-control-background);
     color: var(--brand-text);
     border-color: var(--brand-control-border);
 }
@@ -209,11 +247,11 @@ input[name="uidField"]::placeholder,
     border-start-end-radius: var(--brand-control-radius);
     border-end-end-radius: var(--brand-control-radius);
     color: var(--brand-text);
-    background: var(--brand-surface);
+    background: var(--brand-control-background);
 }
 
 .pf-c-input-group:has(input[autocomplete="current-password"]) .pf-m-control:hover {
-    background: var(--brand-canvas);
+    background: var(--brand-hover);
 }
 
 .pf-c-input-group:has(input[autocomplete="current-password"][aria-invalid="true"]) .pf-m-control {
@@ -244,6 +282,7 @@ input[name="uidField"]::placeholder,
     min-block-size: 2.75rem;
     padding-inline: 1.5rem;
     font-weight: var(--brand-weight-semibold);
+    font-size: var(--brand-size-small);
     line-height: var(--brand-leading-heading);
     white-space: normal;
 }
@@ -259,6 +298,14 @@ input[name="uidField"]::placeholder,
     --pf-c-button--m-primary--active--Color: var(--brand-on-accent);
 }
 
+.pf-c-button.pf-m-secondary:not(.pf-m-danger) {
+    --pf-c-button--m-secondary--Color: var(--brand-accent);
+    --pf-c-button--m-secondary--BackgroundColor: color-mix(in srgb, var(--brand-accent) 9%, var(--brand-surface));
+    --pf-c-button--m-secondary--hover--BackgroundColor: color-mix(in srgb, var(--brand-accent) 16%, var(--brand-surface));
+    --pf-c-button--m-secondary--hover--Color: var(--brand-accent-hover);
+    --pf-c-button--m-secondary--BorderColor: transparent;
+}
+
 :is(.pf-c-button, a):focus-visible,
 ak-flow-executor::part(locale-select-select):focus-visible {
     outline: 2px solid var(--brand-accent);
@@ -269,6 +316,7 @@ ak-flow-executor::part(locale-select-select):focus-visible {
 ak-flow-executor[slug="default-authentication-flow"]::part(branding)::after {
     content: var(--login-heading, "Sign in");
     padding: var(--login-section-spacing) var(--login-gutter) 0;
+    text-align: center;
 }
 
 :root:lang(cs) { --login-heading: "Přihlášení"; }
