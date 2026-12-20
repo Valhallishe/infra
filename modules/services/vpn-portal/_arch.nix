@@ -65,7 +65,7 @@ let
       --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 --restart=on-failure:5 \
       --env-file ${runtime}/portal.env --env PORT=3000 --env HOSTNAME=127.0.0.1 \
       --volume ${home}/data:/data \
-      --volume ${resolver}:/etc/resolv.conf:ro localhost/valhallishe-account:rust-solid-v2
+      --volume ${resolver}:/etc/resolv.conf:ro localhost/valhallishe-account:rust-solid-v3
     podman run --detach --pod vpn-portal --pull=missing --name vpn-portal-typography \
       --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 \
       ${typographyProxy.args}

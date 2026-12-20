@@ -28,8 +28,24 @@ with transaction.atomic():
         defaults={
             "scope_name": "profile",
             "expression": """
-address = request.user.attributes.get("valhallishe_verified_recovery_email") or {}
-return {"valhallishe_recovery_email": address.get("address", "")}
+from django.utils.timezone import now
+from authentik.flows.models import FlowToken
+
+verified = request.user.attributes.get("valhallishe_verified_recovery_email")
+pending = request.user.attributes.get("valhallishe_pending_recovery_email")
+if pending is None:
+    # Confirmation links issued before pending addresses were stored.
+    token = FlowToken.objects.filter(
+        user=request.user, expires__gt=now(),
+        flow__slug__in=["valhallishe-account-recovery", "valhallishe-recovery-profile"],
+        identifier__startswith="ak-email-stage-valhallishe-recovery-confirm-",
+    ).order_by("-expires").first()
+    if token and token.plan.context.get("recovery_previous") == verified:
+        pending = {"address": token.plan.context.get("email", "")}
+return {
+    "valhallishe_recovery_email": (verified or {}).get("address", ""),
+    "valhallishe_pending_recovery_email": (pending or {}).get("address", ""),
+}
 """,
         },
     )

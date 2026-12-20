@@ -14,6 +14,7 @@ from authentik.stages.user_write.models import UserWriteStage
 
 PREFIX = "valhallishe-recovery"
 VERIFIED = "valhallishe_verified_recovery_email"
+PENDING = "valhallishe_pending_recovery_email"
 
 ELIGIBILITY = '''
 def eligible(account):
@@ -66,7 +67,18 @@ def owns_prompt(plan, account):
 '''
 
 PROFILE_VALIDATE = PROFILE_ELIGIBILITY + '''
+from django.core.exceptions import ValidationError
+from django.core.validators import validate_email
+
 address = request.context["prompt_data"].get("recovery_email_input", "").strip()
+if address:
+    try:
+        validate_email(address)
+        if len(address) > 254:
+            raise ValidationError("Email address is too long")
+    except ValidationError:
+        ak_message("Введите корректный адрес электронной почты.")
+        return False
 if address and not eligible_profile(request.user):
     ak_message("Резервная почта недоступна для этой учётной записи.")
     return False
@@ -76,7 +88,9 @@ if address and address.rsplit("@", 1)[-1].lower().rstrip(".") == __MAIL_DOMAIN__
 return True
 '''
 
-PROFILE_EMAIL = PROFILE_ACTOR + '''
+PROFILE_EMAIL = PROFILE_ELIGIBILITY + PROFILE_ACTOR + '''
+from uuid import uuid4
+from django.db import transaction
 from authentik.core.models import User
 
 plan = request.context["flow_plan"]
@@ -84,13 +98,20 @@ actor = profile_actor(request.http_request)
 if not owns_prompt(plan, actor):
     return False
 address = plan.context["prompt_data"].get("recovery_email_input", "").strip()
-account = User.objects.get(pk=actor.pk)
-current = account.attributes.get(__VERIFIED__)
-if not address or address == (current or {}).get("address"):
-    return False
-# Keep the original snapshot when coming back to the email stage.
-if "is_restored" not in plan.context:
-    plan.context.update(pending_user=account, email=address, recovery_previous=current)
+with transaction.atomic():
+    account = User.objects.select_for_update().get(pk=actor.pk)
+    current = account.attributes.get(__VERIFIED__)
+    if not eligible_profile(account) or not address or address == (current or {}).get("address"):
+        return False
+    # Keep the original snapshot when coming back to the email stage.
+    if "is_restored" not in plan.context and "recovery_pending" not in plan.context:
+        pending = {"address": address, "revision": uuid4().hex}
+        account.attributes[__PENDING__] = pending
+        account.save(update_fields=["attributes"])
+        plan.context.update(
+            pending_user=account, email=address, recovery_previous=current,
+            recovery_pending=pending,
+        )
 return True
 '''
 
@@ -110,20 +131,28 @@ if "portal_owner" in plan.context["prompt_data"]:
 with transaction.atomic():
     account = User.objects.select_for_update().get(pk=actor.pk)
     current = account.attributes.get(__VERIFIED__)
-    if address == (current or {}).get("address", ""):
-        plan.context["pending_user"] = account
-        return True
+    pending = account.attributes.get(__PENDING__)
     if not eligible_profile(account):
+        if address == (current or {}).get("address", "") and not pending:
+            plan.context["pending_user"] = account
+            return True
         return False
-    if address:
-        token = plan.context.get("is_restored")
+    token = plan.context.get("is_restored")
+    if token or (address and address != (current or {}).get("address", "")):
         original = token.plan.context if token and token.user_id == account.pk else {}
-        if original.get("email") != address or original.get("recovery_previous") != current:
+        if (
+            not address
+            or original.get("email") != address
+            or original.get("recovery_previous") != current
+            or original.get("recovery_pending") != pending
+        ):
             ak_message("Запросите новое письмо для подтверждения резервного адреса.")
             return False
         account.attributes[__VERIFIED__] = {"address": address, "revision": uuid4().hex}
-    else:
+    elif not address:
         account.attributes.pop(__VERIFIED__, None)
+    # Retain a revision even after cancellation to invalidate old confirmation links.
+    account.attributes[__PENDING__] = {"address": "", "revision": uuid4().hex}
     account.save(update_fields=["attributes"])
     plan.context["pending_user"] = account
 return True
@@ -199,6 +228,7 @@ def policy(name, expression):
     return ExpressionPolicy.objects.update_or_create(
         name=f"{PREFIX}-{name}",
         defaults={"expression": expression.replace("__VERIFIED__", repr(VERIFIED))
+                     .replace("__PENDING__", repr(PENDING))
                      .replace("__MAIL_DOMAIN__", repr(MAIL_DOMAIN))},
     )[0]
 
@@ -288,7 +318,7 @@ def apply():
             "field_key": "recovery_email_input", "label": "Резервная почта (необязательно)",
             "type": "email", "required": False, "order": 204,
             "initial_value_expression": True,
-            "initial_value": f'return (user.attributes.get({VERIFIED!r}) or {{}}).get("address", "")',
+            "initial_value": f'return (user.attributes.get({PENDING!r}) or {{}}).get("address") or (user.attributes.get({VERIFIED!r}) or {{}}).get("address", "")',
         },
     )
     prompt, _ = PromptStage.objects.get_or_create(name=f"{PREFIX}-profile-prompt")
