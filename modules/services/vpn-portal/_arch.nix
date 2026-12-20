@@ -5,7 +5,6 @@ let
   typographyProxy = import ../../branding/_web-proxy.nix {
     inherit pkgs brand;
     upstreamPort = 3000;
-    themeCss = ../../branding/shadcn-theme.css;
   };
   oci = import ../../../lib/rootless-podman.nix {
     inherit pkgs home runtime;

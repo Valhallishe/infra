@@ -2,7 +2,7 @@
   pkgs,
   brand,
   upstreamPort,
-  themeCss,
+  themeCss ? null,
 }:
 let
   palette = import ./_palette-css.nix { inherit (pkgs) lib; inherit brand; };
@@ -35,7 +35,7 @@ let
     :root :is(button, input, select, textarea) {
       font-family: var(--brand-font-family);
     }
-    ${builtins.readFile themeCss}
+    ${pkgs.lib.optionalString (themeCss != null) (builtins.readFile themeCss)}
   '';
   cssVersion = builtins.substring 0 12 (baseNameOf (toString css));
   config = pkgs.writeText "service-typography-nginx.conf" ''
