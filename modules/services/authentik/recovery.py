@@ -25,6 +25,35 @@ def eligible(account):
     )
 '''
 
+PROFILE_ACTOR = '''
+from authentik.core.middleware import SESSION_KEY_IMPERSONATE_USER
+
+def profile_actor(http):
+    if not http or SESSION_KEY_IMPERSONATE_USER in http.session:
+        return None
+    authorization = http.headers.get("Authorization", "")
+    if authorization:
+        from authentik.providers.oauth2.models import AccessToken
+        scheme, _, value = authorization.partition(" ")
+        if scheme.lower() != "bearer" or not value:
+            return None
+        token = AccessToken.filter_not_expired(
+            token=value, provider__client_id="vpn-portal", revoked=False,
+        ).select_related("user").first()
+        if not token or "goauthentik.io/api" not in token.scope:
+            return None
+        account = token.user
+    else:
+        account = http.user
+    if not account.is_authenticated or not account.is_active:
+        return None
+    return account
+
+def owns_prompt(plan, account):
+    owner = plan.context.get("prompt_data", {}).get("portal_owner")
+    return account is not None and (owner is None or str(account.pk) == str(owner))
+'''
+
 PROFILE_VALIDATE = ELIGIBILITY + '''
 address = request.context["prompt_data"].get("recovery_email_input", "").strip()
 if address and (
@@ -36,17 +65,15 @@ if address and (
 return True
 '''
 
-PROFILE_EMAIL = '''
+PROFILE_EMAIL = PROFILE_ACTOR + '''
 from authentik.core.models import User
 
 plan = request.context["flow_plan"]
-from authentik.core.middleware import SESSION_KEY_IMPERSONATE_USER
-
-http = request.http_request
-if not http.user.is_authenticated or SESSION_KEY_IMPERSONATE_USER in http.session:
+actor = profile_actor(request.http_request)
+if not owns_prompt(plan, actor):
     return False
 address = plan.context["prompt_data"].get("recovery_email_input", "").strip()
-account = User.objects.get(pk=http.user.pk)
+account = User.objects.get(pk=actor.pk)
 current = account.attributes.get(__VERIFIED__)
 if not address or address == (current or {}).get("address"):
     return False
@@ -56,20 +83,21 @@ if "is_restored" not in plan.context:
 return True
 '''
 
-PROFILE_WRITE = ELIGIBILITY + '''
+PROFILE_WRITE = ELIGIBILITY + PROFILE_ACTOR + '''
 from uuid import uuid4
 
 from django.db import transaction
-from authentik.core.middleware import SESSION_KEY_IMPERSONATE_USER
 from authentik.core.models import User
 
 plan = request.context["flow_plan"]
-http = request.http_request
-if not http.user.is_authenticated or SESSION_KEY_IMPERSONATE_USER in http.session:
+actor = profile_actor(request.http_request)
+if not owns_prompt(plan, actor):
     return False
 address = plan.context["prompt_data"].pop("recovery_email_input", "").strip()
+if "portal_owner" in plan.context["prompt_data"]:
+    plan.context["redirect"] = "https://account.valhallishe.net/"
 with transaction.atomic():
-    account = User.objects.select_for_update().get(pk=http.user.pk)
+    account = User.objects.select_for_update().get(pk=actor.pk)
     current = account.attributes.get(__VERIFIED__)
     if address == (current or {}).get("address", ""):
         plan.context["pending_user"] = account
@@ -171,7 +199,7 @@ def bind(target, order, stage, condition=None, negate=False):
     )
     if condition:
         PolicyBinding.objects.update_or_create(
-            target=binding, policy=condition, defaults={"order": 0, "enabled": True, "negate": negate},
+            target=binding, policy=condition, defaults={"order": 0, "enabled": True, "negate": negate, "failure_result": negate},
         )
 
 
@@ -184,6 +212,55 @@ def email(name, subject, template):
             "recovery_max_attempts": 2, "recovery_cache_timeout": "minutes=15",
         },
     )[0]
+
+
+def portal_flows(original, address):
+    # Flow planning happens before DRF authenticates the bearer token. The
+    # portal flows therefore authorize the actor explicitly and bind writes
+    # to the authenticated user recorded by the prompt's hidden field.
+    actor = policy("portal-actor", PROFILE_ACTOR + '''
+return profile_actor(request.http_request) is not None
+''')
+    owner, _ = Prompt.objects.update_or_create(name=f"{PREFIX}-portal-owner", defaults={
+        "field_key": "portal_owner", "label": "", "type": "hidden", "required": False,
+        "order": 999, "initial_value_expression": True, "initial_value": "return str(user.pk)",
+    })
+    guard = policy("portal-owner", PROFILE_ACTOR + '''
+plan = request.context["flow_plan"]
+account = profile_actor(request.http_request)
+owner = plan.context.get("prompt_data", {}).get("portal_owner")
+pending = plan.context.get("pending_user")
+return account is not None and str(account.pk) == str(owner) and (pending is None or pending.pk == account.pk)
+''')
+    deny, _ = DenyStage.objects.update_or_create(name=f"{PREFIX}-portal-deny", defaults={
+        "deny_message": "Unable to update account settings.",
+    })
+    password = PromptStage.objects.get(name="default-password-change-prompt")
+    name_check = policy("portal-name", '''
+name = request.context["prompt_data"].get("name", "")
+return bool(name.strip()) and len(name) <= 255
+''')
+    for kind, fields, validators, write in (
+        ("name", [original.fields.get(field_key="name")], [name_check], "default-user-settings-write"),
+        ("password", list(password.fields.all()), list(password.validation_policies.all()), "default-password-change-write"),
+        ("recovery", [address], [policy("validate", PROFILE_VALIDATE)], None),
+    ):
+        target = flow(f"valhallishe-account-{kind}", f"Valhallishe Account {kind}", "stage_configuration", "none", title="")
+        PolicyBinding.objects.update_or_create(target=target, policy=actor, defaults={
+            "order": 0, "enabled": True, "negate": False, "failure_result": False,
+        })
+        prompt, _ = PromptStage.objects.get_or_create(name=f"{PREFIX}-portal-{kind}-prompt")
+        prompt.fields.set([*fields, owner])
+        prompt.validation_policies.set(validators)
+        bind(target, 10, prompt)
+        bind(target, 20, deny, guard, negate=True)
+        if write:
+            bind(target, 30, UserWriteStage.objects.get(name=write), guard)
+        else:
+            bind(target, 30, email("confirm", "Подтвердите резервную почту", "account_confirmation"),
+                 policy("profile-email", PROFILE_EMAIL))
+            bind(target, 40, deny, guard, negate=True)
+            bind(target, 50, deny, policy("profile-write", PROFILE_WRITE), negate=True)
 
 
 @transaction.atomic
@@ -211,6 +288,8 @@ def apply():
          policy("profile-email", PROFILE_EMAIL))
     bind(profile, 30, UserWriteStage.objects.get(name="default-user-settings-write"),
          policy("profile-write", PROFILE_WRITE))
+
+    portal_flows(original, address)
 
     identify, _ = IdentificationStage.objects.update_or_create(
         name=f"{PREFIX}-identify",

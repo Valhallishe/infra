@@ -63,10 +63,10 @@ let
     podman pod create --name vpn-portal --share net --network none \
       --userns keep-id:uid=1000,gid=1000 --sysctl net.ipv4.ip_unprivileged_port_start=0
     podman run --detach --pod vpn-portal --pull=never --name vpn-portal-app \
-      --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 \
+      --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges --pids-limit 512 --restart=on-failure:5 \
       --env-file ${runtime}/portal.env --env PORT=3000 --env HOSTNAME=127.0.0.1 \
       --volume ${home}/data:/data \
-      --volume ${resolver}:/etc/resolv.conf:ro localhost/valhallishe-vpn-portal:release
+      --volume ${resolver}:/etc/resolv.conf:ro localhost/valhallishe-account:rust-solid-v1
     podman run --detach --pod vpn-portal --pull=missing --name vpn-portal-typography \
       --user 1000:1000 --cap-drop ALL --security-opt no-new-privileges --pids-limit 128 \
       ${typographyProxy.args}
