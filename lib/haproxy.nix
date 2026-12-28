@@ -31,7 +31,7 @@ let
     .${r.proxy_protocol.send};
   telegramSimplePush = r: ''
     acl telegram_simple_push path_beg /telegram/
-    acl local_push_endpoint path,url_dec -m reg ^/telegram/https://${lib.replaceStrings [ "." ] [ "[.]" ] r.domain}/wpush/v2/[a-zA-Z0-9_=-]+$
+    acl local_push_endpoint path,url_dec -m reg ^/telegram/https://${lib.replaceStrings [ "." ] [ "[.]" ] r.domain}/wpush/v[12]/[a-zA-Z0-9_=-]+$
     http-request return status 405 hdr Allow PUT if telegram_simple_push !{ method PUT }
     http-request return status 400 if telegram_simple_push !local_push_endpoint
     http-request set-method POST if telegram_simple_push
