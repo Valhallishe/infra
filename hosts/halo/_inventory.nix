@@ -66,7 +66,9 @@ in
         pathPrefixes = [
           "/wpush/"
           "/m/"
+          "/telegram/"
         ];
+        telegramSimplePush = true;
         to = {
           host = "halo";
           service = "autopush";

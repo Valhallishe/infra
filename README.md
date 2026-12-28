@@ -43,6 +43,11 @@ Immich доступен через `photos.valhallishe.net`: Halo заверша
 в приложениях. HAProxy передаёт WebSocket на autoconnect, а запросы
 `/wpush/` и `/m/` — на autoendpoint того же домена.
 
+В настройках уведомлений Forkgram укажите `https://push.valhallishe.net/telegram/`
+в поле **UnifiedPush PUT to POST gateway**. Маршрут на Halo принимает запросы
+Telegram Simple Push и передаёт их локальному Autopush. Sunup продолжает
+использовать адрес `https://push.valhallishe.net`.
+
 Redis хранит подписки и очередь в `/var/lib/redis-autopush`. Ключи Autopush
 создаются при первом запуске в `/var/lib/autopush/keys.env`. При переносе
 сервиса сохраняйте оба каталога, чтобы действующие подписки продолжили работать.

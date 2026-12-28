@@ -19,6 +19,11 @@ let
         default = [ ];
         description = "HTTP path prefixes to match before the host's fallback route.";
       };
+      telegramSimplePush = mkOption {
+        type = types.bool;
+        default = false;
+        description = "Translate Telegram Simple Push requests under /telegram/ for this Autopush endpoint.";
+      };
       to = {
         host = mkOption { type = types.str; };
         service = mkOption { type = types.str; };

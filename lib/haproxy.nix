@@ -29,10 +29,21 @@ let
       v2-ssl = " send-proxy-v2-ssl";
     }
     .${r.proxy_protocol.send};
+  telegramSimplePush = r: ''
+    acl telegram_simple_push path_beg /telegram/
+    acl local_push_endpoint path,url_dec -m reg ^/telegram/https://${lib.replaceStrings [ "." ] [ "[.]" ] r.domain}/wpush/v2/[a-zA-Z0-9_=-]+$
+    http-request return status 405 hdr Allow PUT if telegram_simple_push !{ method PUT }
+    http-request return status 400 if telegram_simple_push !local_push_endpoint
+    http-request set-method POST if telegram_simple_push
+    http-request set-header TTL 2592000 if telegram_simple_push
+    http-request set-header Urgency high if telegram_simple_push
+    http-request set-header Content-Encoding aes128gcm if telegram_simple_push
+    http-request set-uri %[path,url_dec,regsub(^/telegram/https://[^/]+,)] if telegram_simple_push
+  '';
   backend = r: ''
     backend ${r.id}
       mode ${if tcp r then "tcp" else "http"}
-      server target ${address r.out_address}:${toString r.out_port}${
+    ${lib.optionalString (r.telegramSimplePush or false) (telegramSimplePush r)}  server target ${address r.out_address}:${toString r.out_port}${
         lib.optionalString (r.out_protocol == "https")
           " ssl verify required ca-file /etc/ssl/certs/ca-certificates.crt sni str(${r.domain}) verifyhost ${r.domain}"
       }${send r}
@@ -98,6 +109,12 @@ in
         && (tcp r -> r.pathPrefixes == [ ])
         && ((r.tls == "terminate" || !tcp r) -> r.domain != null)
         && (r.proxy_protocol.send == "v2-ssl" -> r.tls == "terminate")
+        && (
+          (r.telegramSimplePush or false)
+          -> r.protocol == "https"
+          && r.out_address == "127.0.0.1"
+          && builtins.elem "/telegram/" r.pathPrefixes
+        )
       ) routes;
       message = "Invalid proxy route: HTTP requires a domain, HTTPS terminates TLS, passthrough requires TCP, and v2-ssl requires TLS termination. TCP backends use raw transport (out_protocol=http).";
     }

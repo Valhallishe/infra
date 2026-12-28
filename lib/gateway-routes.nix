@@ -10,7 +10,7 @@ map (
     inbound = endpoints.listener route backend;
   in
   {
-    inherit (route) domain pathPrefixes;
+    inherit (route) domain pathPrefixes telegramSimplePush;
     inherit (inbound) protocol tls;
     in_port = inbound.port;
     out_port = backend.port;
