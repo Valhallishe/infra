@@ -40,8 +40,6 @@ in
         ProtectSystem = "strict";
         ProtectHome = true;
         ReadWritePaths = [ ];
-        IPAddressDeny = "any";
-        IPAddressAllow = [ "localhost" ];
         Environment = "LISTEN_ADDR=${instance.listenAddress}";
       };
     };
