@@ -40,6 +40,12 @@ in
           redis.location = "/var/lib/redis-autopush";
         };
       };
+      aesgcmProxy = {
+        flows.http = {
+          port = 8001;
+        };
+        listenAddress = "127.0.0.1:8001";
+      };
     };
     gateway.routes = [
       (toArch "sso" "authentik" "http")
@@ -73,6 +79,15 @@ in
           host = "halo";
           service = "autopush";
           flow = "endpoint";
+        };
+      }
+      {
+        domain = "push.${config.infra.domain}";
+        pathPrefixes = [ "/aesgcm" ];
+        to = {
+          host = "halo";
+          service = "aesgcmProxy";
+          flow = "http";
         };
       }
     ];
